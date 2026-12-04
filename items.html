@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="es" data-theme="vampire">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Item ID Catalog · Free Fire / Craftland</title>
+<meta name="description" content="Catálogo de Item IDs de Free Fire. Busca por nombre, ID, rareza o tipo.">
+<link rel="stylesheet" href="css/styles.css">
+<script>
+(function(){
+  try {
+    const theme = localStorage.getItem('cts_theme') || 'vampire';
+    document.documentElement.setAttribute('data-theme', theme);
+    const colors = JSON.parse(localStorage.getItem('cts_custom_colors') || 'null');
+    if (theme === 'custom' && colors) {
+      document.documentElement.style.setProperty('--custom-bg', colors.bg);
+      document.documentElement.style.setProperty('--custom-acc', colors.accent);
+    }
+  } catch(e) {}
+})();
+</script>
+<style>
+  :root, [data-theme="vampire"] {
+    --bg:#0a0608; --p1:#140c10; --p2:#1c1016; --line:#3a1a22;
+    --tx:#f0e6e8; --mut:#9a7a82; --acc:#c41e3a; --acc2:#8b0000;
+  }
+  body { min-height:100vh; margin:0; background:radial-gradient(900px 380px at 80% -8%, rgba(196,30,58,.22), transparent 55%), var(--bg); color:var(--tx); font:15px/1.45 system-ui,sans-serif; }
+  header.app {
+    position:sticky; top:0; z-index:20;
+    background:rgba(10,6,8,.92); backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+    padding:12px 16px; display:flex; flex-wrap:wrap; gap:12px; align-items:center;
+  }
+  header.app .logo { font-weight:800; letter-spacing:.3px; }
+  header.app .logo small { display:block; font-weight:500; color:var(--mut); font-size:11px; margin-top:-2px; }
+  header.app a.back { color:var(--mut); text-decoration:none; font-weight:600; padding:6px 10px; border-radius:8px; border:1px solid transparent; }
+  header.app a.back:hover { color:var(--tx); background:var(--p2); border-color:var(--line); }
+  .search-wrap { flex:1; min-width:200px; max-width:480px; position:relative; }
+  .search-wrap input {
+    width:100%; background:#10080c; border:1px solid var(--line); border-radius:10px;
+    padding:10px 14px 10px 38px; color:var(--tx); font:inherit;
+  }
+  .search-wrap input:focus { outline:2px solid rgba(196,30,58,.45); border-color:var(--acc); }
+  .search-wrap::before { content:"⌕"; position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--mut); font-size:16px; }
+  .filters { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .filters select, .filters button {
+    background:var(--p2); border:1px solid var(--line); color:var(--tx);
+    padding:8px 12px; border-radius:8px; font:inherit; cursor:pointer;
+  }
+  .filters select:focus { outline:2px solid rgba(196,30,58,.4); }
+  main { max-width:1280px; margin:0 auto; padding:16px; }
+  .stats { color:var(--mut); font-size:13px; margin-bottom:12px; }
+  .grid {
+    display:grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap:12px;
+  }
+  .card-item {
+    background:var(--p1); border:1px solid var(--line); border-radius:12px;
+    padding:12px; cursor:pointer; transition: border-color .15s, transform .12s;
+    display:flex; flex-direction:column; gap:6px; min-height:120px;
+  }
+  .card-item:hover { border-color:var(--acc); transform:translateY(-2px); }
+  .card-item .id { font:600 12px ui-monospace,monospace; color:var(--acc); }
+  .card-item .name { font-weight:700; font-size:15px; }
+  .card-item .desc { font-size:12.5px; color:var(--mut); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .card-item .meta { display:flex; flex-wrap:wrap; gap:5px; margin-top:auto; padding-top:6px; }
+  .pill {
+    font-size:11px; font-weight:700; border-radius:20px; padding:2px 8px;
+    background:#2b1a20; color:#e0c4ca;
+  }
+  .pill.r-ORANGE, .pill.r-ORANGE_PLUS { background:#3d2a10; color:#f3d98a; }
+  .pill.r-PURPLE, .pill.r-PURPLE_PLUS { background:#2a1a3a; color:#d4b5ff; }
+  .pill.r-BLUE { background:#152536; color:#8ec8ff; }
+  .pill.r-RED { background:#3a1218; color:#ff8a9a; }
+  .pill.r-GREEN { background:#14301f; color:#8dffb5; }
+  .pill.r-WHITE { background:#2a2a2e; color:#ddd; }
+  .empty { text-align:center; padding:48px 16px; color:var(--mut); }
+  /* Detail modal */
+  .modal { position:fixed; inset:0; background:rgba(5,2,4,.78); display:grid; place-items:center; z-index:50; padding:14px; }
+  .dlg { background:var(--p1); border:1px solid var(--line); border-radius:14px; padding:18px; width:min(520px,100%); max-height:88vh; overflow:auto; }
+  .dlg h2 { margin:0 0 8px; font-size:1.25rem; }
+  .dlg .kv { width:100%; border-collapse:collapse; margin:10px 0; font-size:13.5px; }
+  .dlg .kv th { text-align:left; color:var(--mut); font-weight:600; padding:4px 12px 4px 0; vertical-align:top; white-space:nowrap; }
+  .dlg .kv td { word-break:break-all; }
+  .dlg .actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+  .dlg button, .dlg .btn {
+    background:var(--p2); border:1px solid var(--line); color:var(--tx);
+    padding:8px 14px; border-radius:8px; font:inherit; font-weight:600; cursor:pointer;
+  }
+  .dlg button.primary { background:linear-gradient(180deg,var(--acc),var(--acc2)); color:#fff; border-color:transparent; }
+  .icon-placeholder {
+    width:64px; height:64px; border-radius:10px; background:var(--p2); border:1px solid var(--line);
+    display:grid; place-items:center; font-size:28px; color:var(--mut); flex:none;
+  }
+  .detail-head { display:flex; gap:14px; align-items:flex-start; }
+  #load-status { color:var(--mut); font-size:13px; }
+  .pager { display:flex; gap:8px; align-items:center; justify-content:center; margin:18px 0; flex-wrap:wrap; }
+  .pager button { background:var(--p2); border:1px solid var(--line); color:var(--tx); padding:8px 14px; border-radius:8px; cursor:pointer; font-weight:600; }
+  .pager button:disabled { opacity:.4; cursor:default; }
+  @media(max-width:760px) {
+    header.app { position:relative; padding:10px; gap:9px; }
+    .search-wrap { flex:1 1 100%; min-width:0; max-width:none; order:3; }
+    .filters { width:100%; order:4; display:grid; grid-template-columns:1fr 1fr; }
+    .filters select, .filters button { width:100%; min-width:0; font-size:12px; padding:8px 7px; }
+    main { padding:10px; }
+    .grid { grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr)); gap:8px; }
+    .card-item { padding:10px; }
+    .detail-head { flex-wrap:wrap; }
+  }
+  @media(max-width:420px) {
+    .filters { grid-template-columns:1fr; }
+    .grid { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<header class="app">
+  <a class="back" href="index.html">← Taller</a>
+  <div class="logo">Item ID Catalog<small>Free Fire · 34k+ items</small></div>
+  <div class="search-wrap">
+    <input id="q" type="search" placeholder="Buscar por nombre, ID, icono o descripción…" autocomplete="off" autofocus>
+  </div>
+  <div class="filters">
+    <select id="f-type" title="Tipo">
+      <option value="">Todos los tipos</option>
+    </select>
+    <select id="f-rare" title="Rareza">
+      <option value="">Todas las rarezas</option>
+    </select>
+    <select id="f-itemtype" title="itemType">
+      <option value="">Todos itemType</option>
+    </select>
+    <button id="btn-clear" class="ghost" title="Limpiar filtros">Limpiar</button>
+  </div>
+</header>
+
+<main>
+  <div class="stats" id="stats">Cargando base de datos…</div>
+  <div id="grid" class="grid"></div>
+  <div class="pager" id="pager" hidden>
+    <button id="prev">← Anterior</button>
+    <span id="pageinfo" class="muted"></span>
+    <button id="next">Siguiente →</button>
+  </div>
+  <div class="empty" id="empty" hidden>No se encontraron items con esos filtros.</div>
+</main>
+
+<script>
+(function(){
+  const PAGE = 48;
+  let ALL = [];
+  let filtered = [];
+  let page = 0;
+
+  const $ = s => document.querySelector(s);
+  const grid = $('#grid');
+  const stats = $('#stats');
+  const empty = $('#empty');
+  const pager = $('#pager');
+  const pageinfo = $('#pageinfo');
+
+  const rarityLabel = {
+    NONE: 'Ninguna', WHITE: 'Blanco', GREEN: 'Verde', BLUE: 'Azul',
+    PURPLE: 'Púrpura', PURPLE_PLUS: 'Púrpura+', ORANGE: 'Naranja',
+    ORANGE_PLUS: 'Naranja+', RED: 'Rojo'
+  };
+
+  function esc(s){ return String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  function buildFilters(){
+    const types = new Map(), rares = new Map(), itemTypes = new Map();
+    for (const it of ALL) {
+      const t = (it.type || '').trim() || '(sin type)';
+      types.set(t, (types.get(t)||0)+1);
+      const r = it.Rare || 'NONE';
+      rares.set(r, (rares.get(r)||0)+1);
+      const itx = it.itemType || '(sin itemType)';
+      itemTypes.set(itx, (itemTypes.get(itx)||0)+1);
+    }
+    const fill = (sel, map, labelFn) => {
+      const el = $(sel);
+      const sorted = [...map.entries()].sort((a,b)=>b[1]-a[1]);
+      for (const [k,n] of sorted) {
+        const o = document.createElement('option');
+        o.value = k;
+        o.textContent = `${labelFn ? labelFn(k) : k} (${n})`;
+        el.append(o);
+      }
+    };
+    fill('#f-type', types);
+    fill('#f-rare', rares, k => rarityLabel[k] || k);
+    fill('#f-itemtype', itemTypes);
+  }
+
+  function applyFilter(){
+    const q = ($('#q').value || '').trim().toLowerCase();
+    const ft = $('#f-type').value;
+    const fr = $('#f-rare').value;
+    const fi = $('#f-itemtype').value;
+
+    filtered = ALL.filter(it => {
+      if (ft && ((it.type||'').trim() || '(sin type)') !== ft) return false;
+      if (fr && (it.Rare || 'NONE') !== fr) return false;
+      if (fi && (it.itemType || '(sin itemType)') !== fi) return false;
+      if (!q) return true;
+      const blob = `${it.itemID} ${it.name||''} ${it.icon||''} ${it.description||''} ${it.type||''} ${it.itemType||''}`.toLowerCase();
+      return blob.includes(q);
+    });
+    page = 0;
+    render();
+  }
+
+  function render(){
+    const total = filtered.length;
+    const pages = Math.max(1, Math.ceil(total / PAGE));
+    if (page >= pages) page = pages - 1;
+    const start = page * PAGE;
+    const slice = filtered.slice(start, start + PAGE);
+
+    stats.textContent = total === ALL.length
+      ? `${ALL.length.toLocaleString()} items · mostrando ${start+1}–${Math.min(start+PAGE, total)}`
+      : `${total.toLocaleString()} resultados de ${ALL.length.toLocaleString()} · página ${page+1}/${pages}`;
+
+    empty.hidden = total > 0;
+    pager.hidden = total <= PAGE;
+    pageinfo.textContent = `Página ${page+1} / ${pages}`;
+    $('#prev').disabled = page <= 0;
+    $('#next').disabled = page >= pages - 1;
+
+    grid.innerHTML = slice.map(it => {
+      const name = it.name || '(sin nombre)';
+      const rare = it.Rare || 'NONE';
+      return `<article class="card-item" data-id="${it.itemID}">
+        <div class="id">#${it.itemID}</div>
+        <div class="name">${esc(name)}</div>
+        <div class="desc">${esc(it.description || it.icon || '')}</div>
+        <div class="meta">
+          <span class="pill r-${esc(rare)}">${esc(rarityLabel[rare]||rare)}</span>
+          ${it.itemType ? `<span class="pill">${esc(it.itemType)}</span>` : ''}
+          ${it.type ? `<span class="pill">${esc(it.type)}</span>` : ''}
+        </div>
+      </article>`;
+    }).join('');
+
+    grid.querySelectorAll('.card-item').forEach(card => {
+      card.addEventListener('click', () => showDetail(+card.dataset.id));
+    });
+  }
+
+  function showDetail(id){
+    const it = ALL.find(x => x.itemID === id);
+    if (!it) return;
+    const rare = it.Rare || 'NONE';
+    const modal = document.createElement('div');
+    modal.className = 'modal';
+    modal.innerHTML = `<div class="dlg">
+      <div class="detail-head">
+        <div class="icon-placeholder">🗡️</div>
+        <div>
+          <h2>${esc(it.name || '(sin nombre)')}</h2>
+          <div class="id" style="color:var(--acc);font:600 13px monospace">ID ${it.itemID}</div>
+        </div>
+      </div>
+      <table class="kv">
+        <tr><th>Descripción</th><td>${esc(it.description || '—')}</td></tr>
+        <tr><th>Icon</th><td><code>${esc(it.icon || '—')}</code></td></tr>
+        <tr><th>Rareza</th><td><span class="pill r-${esc(rare)}">${esc(rarityLabel[rare]||rare)}</span></td></tr>
+        <tr><th>itemType</th><td>${esc(it.itemType || '—')}</td></tr>
+        <tr><th>type</th><td>${esc(it.type || '—')}</td></tr>
+        <tr><th>collectionType</th><td>${esc(it.collectionType || '—')}</td></tr>
+        <tr><th>isUnique</th><td>${it.isUnique ? 'Sí' : 'No'}</td></tr>
+        <tr><th>IconInAB</th><td>${esc(it.IconInAB || '—')}</td></tr>
+        <tr><th>tag</th><td>${esc(it.tag || '—')}</td></tr>
+      </table>
+      <div class="actions">
+        <button class="primary" id="copy-id">Copiar ID</button>
+        <button id="copy-json">Copiar JSON</button>
+        <button id="close-m">Cerrar</button>
+      </div>
+    </div>`;
+    document.body.append(modal);
+    modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
+    const closeOnEscape = e => { if (e.key === 'Escape') { modal.remove(); document.removeEventListener('keydown', closeOnEscape); } };
+    document.addEventListener('keydown', closeOnEscape);
+    modal.querySelector('#close-m').onclick = () => modal.remove();
+    modal.querySelector('#copy-id').onclick = () => {
+      navigator.clipboard.writeText(String(it.itemID)).then(() => alert('ID copiado: ' + it.itemID));
+    };
+    modal.querySelector('#copy-json').onclick = () => {
+      navigator.clipboard.writeText(JSON.stringify(it, null, 2)).then(() => alert('JSON copiado'));
+    };
+  }
+
+  // Events
+  let t = null;
+  $('#q').addEventListener('input', () => { clearTimeout(t); t = setTimeout(applyFilter, 180); });
+  $('#f-type').addEventListener('change', applyFilter);
+  $('#f-rare').addEventListener('change', applyFilter);
+  $('#f-itemtype').addEventListener('change', applyFilter);
+  $('#btn-clear').addEventListener('click', () => {
+    $('#q').value = ''; $('#f-type').value = ''; $('#f-rare').value = ''; $('#f-itemtype').value = '';
+    applyFilter();
+  });
+  $('#prev').onclick = () => { page--; render(); window.scrollTo({top:0,behavior:'smooth'}); };
+  $('#next').onclick = () => { page++; render(); window.scrollTo({top:0,behavior:'smooth'}); };
+
+  // Load data
+  fetch('data/AllItemID.json')
+    .then(r => {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    })
+    .then(data => {
+      ALL = data;
+      buildFilters();
+      applyFilter();
+    })
+    .catch(err => {
+      stats.textContent = 'Error cargando data/AllItemID.json: ' + err.message +
+        ' — Abre esta página con un servidor local (o GitHub Pages). file:// puede bloquear fetch.';
+      empty.hidden = false;
+      empty.textContent = 'No se pudo cargar el catálogo. Si abres el HTML directo desde el disco, usa un servidor simple:\n\nnpx serve .\n\no sube el proyecto a GitHub Pages.';
+    });
+})();
+</script>
+</body>
+</html>
+EOF
+echo "items.html created"

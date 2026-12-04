@@ -1,0 +1,103 @@
+# Taller de Plantillas Craftland + Item ID Catalog
+
+Herramienta con dos módulos:
+
+1. **Taller de Plantillas** — crear/editar plantillas de Script y HUD, editar mapas `.zip` de Craftland.
+2. **Item ID Catalog** — buscador de más de **34.000 items** de Free Fire (IDs, nombres, rarezas, tipos).
+
+> **Aviso:** Proyecto **no oficial**. No afiliado a Garena / Craftland.  
+> Los archivos generados pueden corromperse. **Haz siempre copia de seguridad**.  
+> Uso bajo tu propia responsabilidad.
+
+---
+
+## Páginas
+
+| Archivo | Qué es |
+|---------|--------|
+| `index.html` | Taller de plantillas (Script, HUD, mapas) |
+| `items.html` | Catálogo de Item IDs (busca por nombre, ID, rareza, tipo) |
+
+---
+
+## Novedades de esta versión
+
+- **Menú categorizado**: Info · Plantillas · Mapa · Herramientas
+- **Temas visuales** (botón 🎨):
+  - **Vampiro** (default): negro + rojo sangre oscuro
+  - Clásico teal, Medianoche, Esmeralda, Claro
+- **Catálogo de Item IDs** con 34k+ entradas, filtros y detalle
+- Biblioteca personal, snippets, atajos (versiones anteriores)
+
+---
+
+## Cómo usarlo
+
+### Local
+1. Descarga el repositorio / ZIP.
+2. Para el **Taller**: abre `index.html` en el navegador.
+3. Para el **Catálogo de Items**: necesita cargar el JSON.  
+   - En GitHub Pages funciona solo.  
+   - En local, sirve la carpeta con un servidor mínimo:
+   ```bash
+   npx serve .
+   # o: python3 -m http.server 8080
+   ```
+   Luego entra a `http://localhost:3000/items.html` (o el puerto que use).
+
+### GitHub Pages
+Activa Pages en `main` / root. Tendrás:
+- `https://TU_USUARIO.github.io/REPO/`
+- `https://TU_USUARIO.github.io/REPO/items.html`
+
+---
+
+## Estructura
+
+```
+craftland-template-workshop/
+├── index.html              # Taller
+├── items.html              # Catálogo Item IDs
+├── css/styles.css          # Estilos + temas
+├── js/
+│   ├── app.js
+│   ├── i18n.js
+│   └── enhancements.js
+├── data/
+│   └── AllItemID.json      # ~34k items
+├── LICENSE
+├── .gitignore
+└── README.md
+```
+
+---
+
+## Atajos (Taller)
+
+| Atajo | Acción |
+|-------|--------|
+| `Ctrl+S` | Aplicar al mapa |
+| `Ctrl+Shift+H` | Buscar y reemplazar |
+| `Ctrl+Shift+B` | Biblioteca / snippets |
+| `Ctrl+Shift+/` | Ayuda de atajos |
+
+---
+
+## Licencia
+
+MIT — ver [LICENSE](LICENSE).
+
+Proyecto comunitario. No oficial.
+
+
+## Biblioteca del creador
+
+La pestaña **Biblioteca** es de solo lectura. Muestra los ZIP publicados en:
+
+- `data/Worlds/` — Mapas.
+- `data/HudTemplate/` — HUDs.
+- `data/BlockTemplate/` — Scripts / plantillas de bloques.
+
+En GitHub Pages, la página detecta automáticamente los archivos `.zip` de esas carpetas mediante la API pública de GitHub. Para ejecución local o repositorios que no se publiquen en `usuario.github.io`, agrega los nombres de los ZIP en `data/creator-library.json`, usando las claves `worlds`, `huds` y `scripts`.
+
+**Portadas:** los mapas usan la imagen PNG incrustada en `SceneReview_1.bytes`; los HUDs y scripts usan `Cover.bytes`. La biblioteca solo extrae la imagen para mostrarla: no modifica los ZIP originales.
