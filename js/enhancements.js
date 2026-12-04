@@ -335,20 +335,18 @@
     const existing = $('#cts-shortcuts-modal');
     if (existing) { existing.remove(); return; }
 
-    const modal = el('div', { class: 'modal', id: 'cts-shortcuts-modal', onclick: e => { if (e.target === modal) modal.remove(); } },
-      el('div', { class: 'dlg' },
-        el('h3', {}, 'Atajos de teclado'),
-        el('table', { class: 'kv', style: { width: '100%' } },
-          ...SHORTCUTS.map(s => el('tr', {},
-            el('th', { style: { fontFamily: 'var(--mono)', whiteSpace: 'nowrap' } }, s.keys),
-            el('td', {}, s.desc)
-          ))
-        ),
-        el('div', { class: 'bar', style: { marginTop: '14px' } },
-          el('button', { class: 'primary', onclick: () => modal.remove() }, 'Cerrar')
-        )
-      )
-    );
+    const modal = el('div', {
+      class: 'modal',
+      id: 'cts-shortcuts-modal',
+      onclick: e => {
+        if (
+          window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
+          e.target === modal
+        ) {
+          modal.remove();
+        }
+      }
+    };
     document.body.append(modal);
   }
 
