@@ -165,9 +165,26 @@
     });
     // Las mini-ventanas se cierran al pulsar fuera de ellas.
     document.addEventListener('pointerdown', event => {
-      if (panel && panel.classList.contains('open') && !panel.contains(event.target) && event.target !== btn) panel.classList.remove('open');
+      // Solo cerrar cuando se utiliza un ratón.
+      if (event.pointerType !== 'mouse') return;
+    
+      if (
+        panel &&
+        panel.classList.contains('open') &&
+        !panel.contains(event.target) &&
+        event.target !== btn
+      ) {
+        panel.classList.remove('open');
+      }
+    
       const library = document.getElementById('cts-lib-panel');
-      if (library && library.style.display !== 'none' && !library.contains(event.target) && !event.target.closest('[data-action="library"]')) {
+    
+      if (
+        library &&
+        library.style.display !== 'none' &&
+        !library.contains(event.target) &&
+        !event.target.closest('[data-action="library"]')
+      ) {
         library.style.display = 'none';
       }
     });
