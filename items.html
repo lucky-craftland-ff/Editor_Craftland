@@ -65,19 +65,24 @@
     border-radius:12px; overflow:hidden; background:var(--p1);
   }
   .stats { color:var(--mut); font-size:12px; padding:8px 11px; border-bottom:1px solid var(--line); flex:none; }
-  .grid {
-    flex:1; min-height:0; overflow-y:auto; padding:10px;
-    display:grid; grid-template-columns:repeat(auto-fill,minmax(60px,1fr));
-    grid-auto-flow:row; align-content:start; gap:6px;
+  #grid.grid {
+    flex:1 1 auto; min-height:0; overflow-y:auto; padding:10px;
+    display:grid !important;
+    grid-template-columns:repeat(auto-fill,minmax(64px,1fr)) !important;
+    grid-auto-rows:clamp(58px, 8vw, 76px) !important;
+    grid-auto-flow:row !important; align-content:start; align-items:stretch;
+    gap:6px; box-sizing:border-box;
   }
-  .card-item {
-    position:relative; aspect-ratio:1 / 1; min-width:0; width:100%; padding:4px; box-sizing:border-box;
+  #grid .card-item {
+    position:relative; display:grid !important; place-items:center;
+    min-width:0; min-height:0; width:100%; height:100%; aspect-ratio:auto;
+    margin:0 !important; padding:3px; box-sizing:border-box;
     background:var(--p1); border:1px solid var(--line); border-radius:9px;
     cursor:pointer; transition:border-color .15s, background .15s;
-    display:grid; place-items:center; overflow:hidden;
+    overflow:hidden;
   }
-  .card-item:hover { border-color:var(--acc); background:var(--p2); }
-  .card-item .item-icon {
+  #grid .card-item:hover { border-color:var(--acc); background:var(--p2); }
+  #grid .card-item .item-icon {
     display:block; width:100%; height:100%; max-width:100%; max-height:100%;
     object-fit:contain; border:0; border-radius:5px; background:transparent;
   }
@@ -116,14 +121,14 @@
     .filters select, .filters button, .color-control { width:100%; min-width:0; box-sizing:border-box; font-size:12px; padding:7px; }
     main { padding:8px; }
     .catalog-box { height:calc(100dvh - 190px); min-height:260px; }
-    .grid { grid-template-columns:repeat(auto-fill,minmax(52px,1fr)); gap:5px; padding:6px; }
-    .card-item { padding:3px; }
+    #grid.grid { grid-template-columns:repeat(auto-fill,minmax(48px,1fr)) !important; grid-auto-rows:58px !important; gap:5px; padding:6px; }
+    #grid .card-item { padding:2px; }
     .detail-head { flex-wrap:wrap; }
   }
   @media(max-width:420px) {
     .filters { grid-template-columns:1fr 1fr; }
     .catalog-box { height:calc(100dvh - 220px); }
-    .grid { grid-template-columns:repeat(auto-fill,minmax(46px,1fr)); }
+    #grid.grid { grid-template-columns:repeat(auto-fill,minmax(44px,1fr)) !important; grid-auto-rows:54px !important; }
   }
 </style>
 </head>
@@ -132,7 +137,7 @@
   <a class="back" href="index.html">← Taller</a>
   <div class="logo">Item ID Catalog<small>Free Fire · 34k+ items</small></div>
   <div class="search-wrap">
-    <input id="q" type="search" placeholder="Buscar por nombre, ID, icono o descripción…" autocomplete="off">
+    <input id="q" type="search" placeholder="     Buscar por nombre, ID, icono o descripción…" autocomplete="off">
   </div>
   <div class="filters">
     <select id="f-type" title="Tipo">
