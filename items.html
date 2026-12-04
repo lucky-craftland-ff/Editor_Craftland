@@ -67,11 +67,11 @@
   .stats { color:var(--mut); font-size:12px; padding:8px 11px; border-bottom:1px solid var(--line); flex:none; }
   .grid {
     flex:1; min-height:0; overflow-y:auto; padding:10px;
-    display:grid; grid-template-columns:repeat(auto-fill,minmax(82px,1fr));
-    align-content:start; gap:8px;
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(60px,1fr));
+    grid-auto-flow:row; align-content:start; gap:6px;
   }
   .card-item {
-    aspect-ratio:1 / 1; min-width:0; padding:7px; box-sizing:border-box;
+    position:relative; aspect-ratio:1 / 1; min-width:0; width:100%; padding:4px; box-sizing:border-box;
     background:var(--p1); border:1px solid var(--line); border-radius:9px;
     cursor:pointer; transition:border-color .15s, background .15s;
     display:grid; place-items:center; overflow:hidden;
@@ -109,9 +109,6 @@
   .detail-data .description, .detail-data .icon-code { font-size:13px; overflow-wrap:anywhere; }
   .detail-data code { user-select:text; -webkit-user-select:text; overflow-wrap:anywhere; }
   #load-status { color:var(--mut); font-size:13px; }
-  .pager { display:flex; gap:8px; align-items:center; justify-content:center; margin:18px 0; flex-wrap:wrap; }
-  .pager button { background:var(--p2); border:1px solid var(--line); color:var(--tx); padding:8px 14px; border-radius:8px; cursor:pointer; font-weight:600; }
-  .pager button:disabled { opacity:.4; cursor:default; }
   @media(max-width:760px) {
     header.app { position:relative; padding:9px; gap:8px; }
     .search-wrap { flex:1 1 100%; min-width:0; max-width:none; order:3; }
@@ -119,14 +116,14 @@
     .filters select, .filters button, .color-control { width:100%; min-width:0; box-sizing:border-box; font-size:12px; padding:7px; }
     main { padding:8px; }
     .catalog-box { height:calc(100dvh - 190px); min-height:260px; }
-    .grid { grid-template-columns:repeat(auto-fill,minmax(68px,1fr)); gap:6px; padding:7px; }
-    .card-item { padding:5px; }
+    .grid { grid-template-columns:repeat(auto-fill,minmax(52px,1fr)); gap:5px; padding:6px; }
+    .card-item { padding:3px; }
     .detail-head { flex-wrap:wrap; }
   }
   @media(max-width:420px) {
     .filters { grid-template-columns:1fr 1fr; }
     .catalog-box { height:calc(100dvh - 220px); }
-    .grid { grid-template-columns:repeat(auto-fill,minmax(62px,1fr)); }
+    .grid { grid-template-columns:repeat(auto-fill,minmax(46px,1fr)); }
   }
 </style>
 </head>
@@ -157,6 +154,7 @@
       Elementos <input id="palette-elements" type="color" value="#171717" aria-label="Color de los demás elementos">
     </label>
     <button id="btn-clear" class="ghost" title="Limpiar filtros">Limpiar</button>
+    <button id="btn-reset" class="ghost" title="Restablecer colores y filtros">Restablecer ajustes</button>
   </div>
 </header>
 
@@ -175,7 +173,7 @@
 
 <script>
 (function(){
-  const PAGE = 48;
+  const PAGE = 100;
   let ALL = [];
   let filtered = [];
   let page = 0;
@@ -366,6 +364,19 @@
   $('#f-itemtype').addEventListener('change', applyFilter);
   $('#btn-clear').addEventListener('click', () => {
     $('#q').value = ''; $('#f-type').value = ''; $('#f-rare').value = ''; $('#f-itemtype').value = '';
+    applyFilter();
+  });
+  $('#btn-reset').addEventListener('click', () => {
+    Object.entries(paletteInputs).forEach(([key, input]) => {
+      const color = paletteDefaults[key];
+      input.value = color;
+      document.documentElement.style.setProperty(paletteVariables[key], color);
+      try { localStorage.removeItem('items_catalog_palette_' + key); } catch (e) {}
+    });
+    $('#q').value = '';
+    $('#f-type').value = '';
+    $('#f-rare').value = '';
+    $('#f-itemtype').value = '';
     applyFilter();
   });
   $('#prev').onclick = () => { page--; render(); window.scrollTo({top:0,behavior:'smooth'}); };
