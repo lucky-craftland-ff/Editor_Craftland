@@ -31,6 +31,23 @@ Herramienta con dos módulos:
 
 ---
 
+## Descargar IDs del catálogo como plantillas
+
+En `items.html` hay dos botones que trabajan con la **categoría abierta** (filtros/búsqueda actuales):
+
+- **Descargar ZIP - Actuales**: los items de la página que estás viendo.
+- **Descargar ZIP - Todos**: todos los items de la categoría (todas las páginas).
+
+Al pulsarlos eliges el formato:
+
+1. **HUD inyectado**: una imagen por ID con `sprite=*ID`, sin script.
+2. **HUD con script**: imágenes + script (`IDs`, `Poner Sprite`, al iniciar) que pone los sprites.
+3. **Script**: solo la Fn `IDs` en plantillas `IDs`, `IDs2`, `IDs3`… (150 IDs cada una), todas dentro de un solo `.zip`.
+
+Cada plantilla/HUD lleva como máximo 150 IDs; si hay más se crean varios dentro del mismo `.zip`.
+
+---
+
 ## Cómo usarlo
 
 ### Local
@@ -60,7 +77,9 @@ craftland-template-workshop/
 ├── items.html              # Catálogo Item IDs
 ├── css/styles.css          # Estilos + temas
 ├── js/
-│   ├── app.js
+│   ├── core.js             # Núcleo: zip, compilador, HUD (compartido por Taller y Catálogo)
+│   ├── app.js              # Interfaz del Taller
+│   ├── items-export.js     # Exportador de IDs del catálogo a plantillas .zip
 │   ├── i18n.js
 │   └── enhancements.js
 ├── data/

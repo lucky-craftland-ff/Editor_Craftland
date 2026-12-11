@@ -208,6 +208,74 @@
   $('#prev').onclick = () => { page--; render(); window.scrollTo({top:0,behavior:'smooth'}); };
   $('#next').onclick = () => { page++; render(); window.scrollTo({top:0,behavior:'smooth'}); };
 
+
+  // ---------- Descargar ZIP (plantillas de Craftland) ----------
+  const MODES = [
+    { id: 'hud-inyectado', title: '1. Descargar como HUD inyectado',
+      desc: 'HUD con una imagen por ID (sprite *ID), sin script.' },
+    { id: 'hud-script', title: '2. Descargar como HUD con script',
+      desc: 'HUD con imágenes + script (Fn IDs, Poner Sprite y al iniciar).' },
+    { id: 'script', title: '3. Descargar como script',
+      desc: 'Solo la Fn IDs en plantillas de script (IDs, IDs2, IDs3…) dentro de un solo .zip.' }
+  ];
+
+  function categoryName(){
+    const parts = [$('#f-type').value, $('#f-itemtype').value, $('#f-rare').value].filter(Boolean)
+      .map(v => rarityLabel[v] || v);
+    if (!parts.length && ($('#q').value || '').trim()) parts.push('Busqueda ' + $('#q').value.trim());
+    return parts.join(' ') || 'Items';
+  }
+
+  function openExport(scope){
+    if (!window.ItemsExport || !window.CTS) { alert('El exportador no cargó. Recarga la página.'); return; }
+    const list = scope === 'cur' ? filtered.slice(page * PAGE, page * PAGE + PAGE) : filtered;
+    if (!list.length) { alert('No hay items para descargar con estos filtros.'); return; }
+    const per = window.ItemsExport.MAX_IDS;
+    const nTpl = Math.ceil(list.length / per);
+    const cat = categoryName();
+    const modal = document.createElement('div');
+    modal.className = 'modal';
+    modal.innerHTML = `<div class="dlg">
+      <h3 style="margin:0 0 6px">Descargar ZIP - ${scope === 'cur' ? 'Actuales' : 'Todos'}</h3>
+      <div style="font-size:13px;margin-bottom:10px">Categoría: <b>${esc(cat)}</b> · ${list.length.toLocaleString()} IDs ·
+        ${nTpl} ${nTpl === 1 ? 'plantilla' : 'plantillas'} (máx. ${per} IDs cada una)</div>
+      <div class="actions" style="flex-direction:column;align-items:stretch">
+        ${MODES.map(m => `<button data-mode="${m.id}" style="text-align:left"><b>${m.title}</b><br><small>${m.desc}</small></button>`).join('')}
+      </div>
+      <div id="zip-status" style="font-size:13px;margin-top:10px;min-height:18px"></div>
+      <div class="actions"><button id="zip-close">Cerrar</button></div>
+    </div>`;
+    document.body.append(modal);
+    let busy = false;
+    const close = () => { if (!busy) modal.remove(); };
+    modal.addEventListener('click', e => { if (e.target === modal) close(); });
+    modal.querySelector('#zip-close').onclick = close;
+    const status = modal.querySelector('#zip-status');
+    modal.querySelectorAll('[data-mode]').forEach(btn => btn.addEventListener('click', async () => {
+      if (busy) return;
+      busy = true;
+      modal.querySelectorAll('button').forEach(b => b.disabled = true);
+      status.textContent = 'Generando…';
+      try {
+        const r = await window.ItemsExport.build(list.map(it => it.itemID), btn.dataset.mode, cat,
+          (d, t) => { status.textContent = `Generando plantilla ${d}/${t}…`; });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([r.bytes], { type: 'application/zip' }));
+        a.download = r.fileName;
+        document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+        status.textContent = `Listo: ${r.fileName} (${r.templates} ${r.templates === 1 ? 'plantilla' : 'plantillas'}, ${r.ids.toLocaleString()} IDs).`;
+      } catch (err) {
+        status.textContent = 'Error: ' + (err && err.message || err);
+        console.error(err);
+      }
+      busy = false;
+      modal.querySelectorAll('button').forEach(b => b.disabled = false);
+    }));
+  }
+  $('#btn-zip-cur').addEventListener('click', () => openExport('cur'));
+  $('#btn-zip-all').addEventListener('click', () => openExport('all'));
+
   // Load data
   fetch('data/AllItemID.json')
     .then(r => {
