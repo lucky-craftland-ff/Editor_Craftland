@@ -56,7 +56,7 @@
 .cte .bgbtn{position:absolute;right:2%;bottom:1.5%;display:flex;align-items:center;gap:.5em;background:rgba(20,20,30,.85);padding:.3em .7em;border:0;font-size:1.2em;text-transform:uppercase}
 .cte .zoom{position:absolute;right:2%;bottom:9%;display:flex;gap:.3em}
 .cte .zoom button{width:2.4em;height:2.4em;background:rgba(20,20,30,.85);border:0;font-size:1.1em}
-.cte .close{position:absolute;right:0;top:0;width:7em;height:2.6em;padding-right:3.2em;background:rgba(15,15,25,.92);border:0;font-size:1.3em;clip-path:polygon(18% 0,100% 0,100% 100%,0 100%)}
+.cte .close{position:absolute;right:0;top:0;width:7em;height:2.6em;padding-left:2.4em;background:rgba(15,15,25,.92);border:0;font-size:1.3em;clip-path:polygon(18% 0,100% 0,100% 100%,0 100%)}
 .cte .coords{position:absolute;left:50%;top:1.2%;transform:translateX(-50%);display:flex;gap:1.6em;background:rgba(15,15,25,.92);padding:.4em 1.2em;font-size:1.5em}
 .cte .coords span.on{color:#f5b21e}
 .cte .sec{padding:.35em .6em;background:#262a36;color:#cfd2dc;text-transform:uppercase;font-size:1em}
@@ -74,19 +74,26 @@
 .cte .sprites button.sb .th,.cte .sprites button.sb .phd{width:4.6em;height:4.6em;flex:none}
 .cte .phd{display:flex;align-items:center;justify-content:center;background:#2a2f3c;color:#8a93a8;font-size:1.6em}
 .cte .w .im{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
-.cte .spk{position:absolute;inset:0;z-index:40;background:#14161d;display:flex;flex-direction:column}
+.cte .spkw{position:absolute;inset:0;z-index:40;background:rgba(0,0,0,.55)}
+.cte .spk{position:absolute;left:50%;top:50%;width:65%;height:65%;transform:translate(-50%,-50%);z-index:41;background:#14161d;display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.6);border:1px solid #3d4455}
+.cte .spk .pg{display:flex;align-items:center;gap:.4em}
+.cte .spk .pg button{background:#000;border:0;padding:.4em .8em}
+.cte .spk .pg button:disabled{opacity:.35}
 .cte .spk .top{display:flex;gap:.5em;align-items:center;padding:.5em .7em;background:#222633}
 .cte .spk .top select,.cte .spk .top input{flex:1;min-width:0;background:#171a22;border:1px solid #3d4455;color:#fff;font:inherit;padding:.4em}
-.cte .spk .grid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(5.4em,1fr));gap:.4em;padding:.6em;align-content:start}
-.cte .spk .grid button{aspect-ratio:1;background:#1c1f29;border:2px solid transparent;padding:.15em;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;font-size:.7em;word-break:break-all;color:#9aa}
+.cte .spk .grid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(5.4em,1fr));gap:.4em;padding:.6em;align-content:start;grid-auto-rows:6.2em}
+.cte .spk .grid button{height:100%;min-height:0;background:#1c1f29;border:2px solid transparent;padding:.15em;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;font-size:.7em;word-break:break-all;color:#9aa}
 .cte .spk .grid button.on{border-color:#f5a623}
-.cte .spk .grid button img{width:100%;height:100%;object-fit:contain}
+.cte .spk .grid button img{width:100%;height:100%;max-height:100%;object-fit:contain}
 .cte .spk .bot{display:flex;align-items:center;gap:.6em;padding:.5em .8em;background:#222633}
 .cte .spk .bot .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cte .spk .bot .ok{background:#f5a623;color:#111;border:0;padding:.5em 1.4em;font-weight:700}
 .cte .spk .bot .cx{background:#000;border:0;padding:.5em 1em}
 .cte .spk .cfg{padding:.4em .7em;background:#1b1e28;font-size:.8em;display:none}
 .cte .spk .cfg textarea{width:100%;height:5em}
+.cte .w.ms{outline:2px dashed #f5a623;outline-offset:1px}
+.cte .alg{display:grid;grid-template-columns:repeat(3,1fr);gap:.3em;margin-top:.3em}
+.cte .alg button{background:#171a22;border:1px solid #3d4455;padding:.5em 0;font-size:1.2em}
 .cte .par{display:flex;justify-content:space-between;color:#9aa;font-size:1.1em;cursor:pointer;padding:.2em 0}
 .cte .par b{font-weight:400}
 .cte .par b.on{color:#f5b21e}
@@ -168,44 +175,52 @@
   function SPRITES_ALL() { return ['FF_UI_incubator_itembg01', 'FF_UI_incubator_itembg02', 'FF_UI_incubator_itembg03', 'FF_UI_incubator_itemB_bg9', 'UI_GachaLimit_QualitySlotBg_06', 'UI_GachaLimit_QualitySlotBg_08', 'FF_UI_HackerStore_QualitySlotBg_06', 'FF_UI_HackerStore_QualitySlotBg_08']; }
   const CAT_ES = { 'Weapon Skins': 'Armas (skins)', 'Top': 'Ropa: arriba', 'Bottom': 'Ropa: abajo', 'Shoe': 'Ropa: zapatos', 'Head': 'Ropa: cabeza', 'Mask': 'Ropa: máscara', 'Characters': 'Personajes', 'Avatars': 'Avatares', 'Banners': 'Banners', 'Emote': 'Emotes', 'Bundles': 'Paquetes', 'Bundle Create': 'Paquetes (crear)', 'Loot Crates': 'Cajas', 'Exchange Tokens': 'Fichas / canje', 'Vouchers': 'Vales', 'Voice Packs': 'Voces', 'Bag Skins': 'Mochilas', 'Facepaint': 'Pintura facial', 'Skyboard': 'Skyboard', 'Gloo Walls': 'Muros de gel', 'Vehicle Skins': 'Vehículos', 'Parachute': 'Paracaídas', 'Pet Skin': 'Mascotas (skin)', 'Pets': 'Mascotas', 'Grenade Skin': 'Granadas', 'Fist Skins': 'Puños', 'Sticker': 'Stickers', 'Titles': 'Títulos', 'Music': 'Música', '': 'Sin categoría' };
 
+  const jget = (k) => { try { const a = JSON.parse(lsGet(k, '[]')); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+  const favs = () => jget('cte_fav'), recs = () => jget('cte_rec');
+  function pushRec(sp) { if (!sp || sp === SQUARE) return; lsSet('cte_rec', JSON.stringify([sp, ...recs().filter(x => x !== sp)].slice(0, 80))); }
+  function toggleFav(sp) { const f = favs(); const i = f.indexOf(sp); if (i >= 0) f.splice(i, 1); else f.unshift(sp); lsSet('cte_fav', JSON.stringify(f)); return i < 0; }
+
   function pickSprite(host, current, onPick) {
-    const dlg = mk('div', { class: 'spk' }); host.append(dlg);
+    const wrap = mk('div', { class: 'spkw', onclick: ev => { if (ev.target === wrap) wrap.remove(); } }); const dlg = mk('div', { class: 'spk' }); wrap.append(dlg); host.append(wrap);
     const sel = mk('select', {}), q = mk('input', { type: 'text', placeholder: 'Buscar nombre o ID…' });
     const grid = mk('div', { class: 'grid' }), nm = mk('div', { class: 'nm' }, current || '—');
     const cfg = mk('div', { class: 'cfg' }, mk('div', {}, 'URLs del CDN, una por línea. Usa {id} (itemID) y/o {icon} (nombre de icono). Se prueban en orden.'));
     const ta = mk('textarea', {}); ta.value = CDN.join('\n'); cfg.append(ta, mk('button', { onclick: () => { CDN = ta.value.split('\n').map(x => x.trim()).filter(Boolean); if (!CDN.length) CDN = CDN_DEF.slice(); lsSet('cte_cdn', CDN.join('\n')); okTpl.v = null; draw(); } }, 'Guardar y recargar miniaturas'), mk('button', { onclick: () => { CDN = CDN_DEF.slice(); ta.value = CDN.join('\n'); lsSet('cte_cdn', ''); okTpl.v = null; draw(); } }, 'Restaurar'));
     let chosen = current || '', cats = [], page = 1, list = [];
-    const PG = 80;
+    const PG = 1500;
     const top = mk('div', { class: 'top' }, sel, q, mk('button', { title: 'Configurar CDN', onclick: () => { cfg.style.display = cfg.style.display === 'block' ? 'none' : 'block'; } }, '⚙'));
-    const bot = mk('div', { class: 'bot' }, nm, mk('button', { class: 'cx', onclick: () => dlg.remove() }, 'CANCELAR'), mk('button', { class: 'ok', onclick: () => { dlg.remove(); onPick(chosen); } }, 'CONFIRMAR'));
+    const pgI = mk('span', {}), prevB = mk('button', { onclick: () => { page--; draw(); } }, '◀'), nextB = mk('button', { onclick: () => { page++; draw(); } }, '▶');
+    const starB = mk('button', { class: 'cx', title: 'Favorito', onclick: () => { if (!chosen) return; const on = toggleFav(chosen); starB.textContent = on ? '★' : '☆'; fillCats(sel.value); if (sel.value === 'f:') refilter(); } }, favs().includes(current) ? '★' : '☆');
+    const bot = mk('div', { class: 'bot' }, nm, starB, mk('div', { class: 'pg' }, prevB, pgI, nextB), mk('button', { class: 'cx', onclick: () => wrap.remove() }, 'CANCELAR'), mk('button', { class: 'ok', onclick: () => { wrap.remove(); pushRec(chosen); onPick(chosen); } }, 'CONFIRMAR'));
     dlg.append(top, cfg, grid, bot);
     function cell(sp, label) {
-      const b = mk('button', { class: chosen === sp ? 'on' : '', title: label || sp, onclick: () => { chosen = sp; nm.textContent = (label && label !== sp ? label + '  ' : '') + sp; grid.querySelectorAll('button.on').forEach(x => x.classList.remove('on')); b.classList.add('on'); } });
+      const b = mk('button', { class: chosen === sp ? 'on' : '', title: label || sp, onclick: () => { chosen = sp; starB.textContent = favs().includes(sp) ? '★' : '☆'; nm.textContent = (label && label !== sp ? label + '  ' : '') + sp; grid.querySelectorAll('button.on').forEach(x => x.classList.remove('on')); b.classList.add('on'); } });
       if (isItem(sp)) { const im = mk('img', { loading: 'lazy', alt: label || sp }); b.append(im); loadInto(im, sp, () => { im.remove(); b.append(document.createTextNode((label || sp).slice(0, 24))); }); }
       else b.append(document.createTextNode(sp.replace(/^T_34_M_WS_ICON_/, '').slice(0, 26)));
       return b;
     }
     function draw() {
-      grid.textContent = '';
-      const slice = list.slice(0, page * PG);
-      slice.forEach(e => grid.append(cell(e.sp, e.label)));
-      if (slice.length < list.length) grid.append(mk('button', { style: 'aspect-ratio:auto;grid-column:1/-1;padding:.7em', onclick: () => { page++; draw(); } }, 'Mostrar más (' + (list.length - slice.length) + ')'));
+      grid.textContent = ''; const pages = Math.max(1, Math.ceil(list.length / PG)); page = clamp(page, 1, pages);
+      list.slice((page - 1) * PG, page * PG).forEach(e => grid.append(cell(e.sp, e.label)));
+      pgI.textContent = page + '/' + pages + ' · ' + list.length; prevB.disabled = page <= 1; nextB.disabled = page >= pages; grid.scrollTop = 0;
       if (!list.length) grid.append(mk('div', { class: 'hint', style: 'grid-column:1/-1' }, 'Sin resultados.'));
     }
     function refilter() {
       const c = sel.value, t = q.value.trim().toLowerCase(); page = 1; list = [];
       const B = Object.entries(CATS_BUILTIN);
       if (c === '*todos' || c.startsWith('b:')) B.forEach(([k, a]) => { if (c === '*todos' || c === 'b:' + k) a.forEach(x => list.push({ sp: x, label: x })); });
+      if (c === 'f:' || c === 'r:') (c === 'f:' ? favs() : recs()).forEach(sp => { const it = BYID.get(sp.replace('*', '')); list.push({ sp, label: it ? it.name : sp, it }); });
       if (DB && (c === '*todos' || c.startsWith('t:'))) DB.forEach(x => { if (c !== '*todos' && c !== 't:' + x.type) return; list.push({ sp: '*' + x.itemID, label: x.name || ('ID ' + x.itemID), it: x }); });
       if (t) list = list.filter(e => e.sp.toLowerCase().includes(t) || (e.label || '').toLowerCase().includes(t) || (e.it && (e.it.icon || '').toLowerCase().includes(t)));
       draw();
     }
     sel.addEventListener('change', refilter); q.addEventListener('input', () => { clearTimeout(q._t); q._t = setTimeout(refilter, 250); });
-    const fillCats = () => {
-      sel.textContent = ''; sel.append(mk('option', { value: '*todos' }, 'TODOS'));
+    const fillCats = (keep) => {
+      const prev = keep || sel.value; sel.textContent = ''; sel.append(mk('option', { value: '*todos' }, 'TODOS'), mk('option', { value: 'f:' }, '★ FAVORITOS (' + favs().length + ')'), mk('option', { value: 'r:' }, '🕒 RECIENTES (' + recs().length + ')'));
       Object.keys(CATS_BUILTIN).forEach(k => sel.append(mk('option', { value: 'b:' + k }, k.toUpperCase() + ' (integrados)')));
       const cnt = {}; (DB || []).forEach(x => cnt[x.type] = (cnt[x.type] || 0) + 1);
       Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).forEach(k => sel.append(mk('option', { value: 't:' + k }, (CAT_ES[k] || k).toUpperCase() + ' (' + cnt[k] + ')')));
+      if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
     };
     fillCats(); refilter(); loadDB().then(() => { fillCats(); refilter(); });
   }
@@ -255,6 +270,8 @@
     const undoB = mk('button', { onclick: () => doUndo() }, '↶'), redoB = mk('button', { onclick: () => doRedo() }, '↷');
     const tools = mk('div', { class: 'tools' },
       [['label', 'T', '#3f5aa8'], ['image', '🖼', '#b07d10'], ['button', '☝', '#6b3fa0'], ['container', '⛶', '#2f7d5b']].map(([k, t, c]) => mk('button', { style: 'background:' + c, title: k, onclick: () => addNode(k) }, t)));
+    const multiB = mk('button', { style: 'background:#555', title: 'Selección múltiple (o Shift/Ctrl + clic)', onclick: () => { multi = !multi; multiB.style.background = multi ? '#f5a623' : '#555'; multiB.style.color = multi ? '#111' : '#fff'; } }, '☑');
+    tools.append(multiB);
     const bgb = mk('button', { class: 'bgbtn', onclick: () => { bgOn = !bgOn; root.classList.toggle('nobg', !bgOn); bgb.firstChild.textContent = bgOn ? '👁' : '🙈'; } }, mk('span', {}, '👁'), 'Capa de fondo');
     const zoom = mk('div', { class: 'zoom' }, mk('button', { onclick: () => zoomBy(1.2) }, '+'), mk('button', { onclick: () => zoomBy(1 / 1.2) }, '−'), mk('button', { onclick: fit }, '⤢'));
     const closeB = mk('button', { class: 'close', onclick: () => close() }, '✕');
@@ -299,8 +316,8 @@
       divOf.clear(); canvas.textContent = ''; roots.forEach(r => buildNode(r, canvas)); attachSel();
     }
     function attachSel() {
-      root.querySelectorAll('.sel').forEach(e => e.remove());
-      const d = sel && divOf.get(sel); if (!d) { refreshCoords(); return; }
+      root.querySelectorAll('.sel').forEach(e => e.remove()); markMs();
+      const d = sel && ms.size <= 1 && divOf.get(sel); if (!d) { refreshCoords(); return; }
       const s = mk('div', { class: 'sel' });
       const H2 = (cls, txt, x, y, kind) => { const h = mk('div', { class: 'hd ' + cls, 'data-h': kind }, txt); h.style.left = x; h.style.top = y; h._pos = [x, y]; s.append(h); return h; };
       H2('x', '✕', '0%', '0%', 'del'); H2('', '↻', '100%', '0%', 'rot'); H2('', '❐', '0%', '100%', 'dup'); H2('', '⤡', '100%', '100%', 'se');
@@ -325,7 +342,7 @@
     function updUndo() { undoB.disabled = !undo.length; redoB.disabled = !redo.length; }
     function restore(t) {
       const keep = sel ? pathOf(sel) : null; const pw = CTS.parseWidgets(t); roots = pw.roots; roots.forEach(norm); curText = t;
-      sel = null; if (keep) allNodes().forEach(n => { if (pathOf(n) === keep) sel = n; });
+      sel = null; if (keep) allNodes().forEach(n => { if (pathOf(n) === keep) sel = n; }); ms = new Set(sel ? [sel] : []);
       full(); clearTimeout(saveT); saveT = setTimeout(() => opts.onChange && opts.onChange(curText), 250);
     }
     function doUndo() { if (!undo.length) return; redo.push(curText); const t = undo.pop(); restore(t); updUndo(); }
@@ -334,14 +351,23 @@
     function touched(n) { if (n && n.rawhdr) n.rawhdr = null; }
 
     /* ---------- selección y arrastre en escenario ---------- */
-    function select(n) { sel = n; attachSel(); drawHier(); drawProp(); }
+    function select(n) { sel = n; ms = new Set(n ? [n] : []); attachSel(); drawHier(); drawProp(); }
+    function toggleSel(n) { if (ms.has(n)) { ms.delete(n); if (sel === n) sel = [...ms].pop() || null; } else { ms.add(n); sel = n; } attachSel(); drawHier(); drawProp(); }
+    function markMs() { divOf.forEach((d, n) => d.classList.toggle('ms', ms.size > 1 && ms.has(n))); }
+    const topOnly = () => [...ms].filter(n => { let c = parent(n); while (c) { if (ms.has(c)) return false; c = parent(c); } return true; });
     const pointers = new Map(); let gest = null;
+    let ms = new Set(), multi = false;
     viewEl.addEventListener('pointerdown', e => {
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pointers.size === 2) { const [a, b] = [...pointers.values()]; gest = { type: 'pinch', d: Math.hypot(a.x - b.x, a.y - b.y) }; return; }
       const hd = e.target.closest && e.target.closest('.hd'); const wd = e.target.closest && e.target.closest('.w');
       if (hd && sel) { startHandle(e, hd.dataset.h); return; }
-      if (wd && wd._n) { if (sel !== wd._n) select(wd._n); startMove(e); return; }
+      if (wd && wd._n) {
+        const n = wd._n, add = multi || e.shiftKey || e.ctrlKey || e.metaKey;
+        if (add) { if (!ms.has(n)) { toggleSel(n); startMove(e); } else { startMove(e); gest.tap = n; } return; }
+        if (ms.size > 1 && ms.has(n)) { startMove(e); gest.tapOnly = n; return; }
+        if (sel !== n || ms.size !== 1) select(n); startMove(e); return;
+      }
       gest = { type: 'pan', sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y, moved: false };
     });
     addEventListener('pointermove', e => {
@@ -353,7 +379,8 @@
     });
     const up = e => {
       if (!pointers.has(e.pointerId)) return; pointers.delete(e.pointerId);
-      if (gest) { if (gest.type === 'pan' && !gest.moved) select(null); if (gest.type === 'drag' && dirtyDrag) { dirtyDrag = false; commit(); drawProp(); } if (gest.type === 'dup') { } gest = pointers.size ? gest : null; actF = -1; refreshCoords(); }
+      if (gest) { if (gest.type === 'pan' && !gest.moved) select(null); if (gest.type === 'drag' && !dirtyDrag) { if (gest.tap) toggleSel(gest.tap); else if (gest.tapOnly) select(gest.tapOnly); }
+      if (gest.type === 'drag' && dirtyDrag) { dirtyDrag = false; commit(); drawProp(); } if (gest.type === 'dup') { } gest = pointers.size ? gest : null; actF = -1; refreshCoords(); }
       if (pointers.size < 2 && gest && gest.type === 'pinch') gest = null;
     };
     addEventListener('pointerup', up); addEventListener('pointercancel', up);
@@ -361,11 +388,11 @@
 
     const toLocal = (dx, dy, ang) => { const a = ang * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return [dx * c + dy * s, -dx * s + dy * c]; };
     function startMove(e) {
-      const n = sel, sx = e.clientX, sy = e.clientY, ox = n.x, oy = n.y, pa = parentAngle(n);
+      const sx = e.clientX, sy = e.clientY; const items = (ms.size > 1 ? topOnly() : [sel]).map(n => ({ n, ox: n.x, oy: n.y, pa: parentAngle(n) }));
       gest = { type: 'drag', fn: ev => {
-        const [lx, ly] = toLocal((ev.clientX - sx) / view.k, (ev.clientY - sy) / view.k, pa);
         if (Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) < 3 && !dirtyDrag) return;
-        n.x = Math.round(ox + lx); n.y = Math.round(oy - ly); touched(n); dirtyDrag = true; actF = ev.shiftKey ? 1 : 0; styleNode(n, divOf.get(n)); refreshCoords();
+        items.forEach(it => { const [lx, ly] = toLocal((ev.clientX - sx) / view.k, (ev.clientY - sy) / view.k, it.pa); it.n.x = Math.round(it.ox + lx); it.n.y = Math.round(it.oy - ly); touched(it.n); styleNode(it.n, divOf.get(it.n)); });
+        dirtyDrag = true; actF = ev.shiftKey ? 1 : 0; refreshCoords();
       } };
     }
     function startHandle(e, kind) {
@@ -416,6 +443,27 @@
       const c = cp(n); c.name = uniq(list, n.name.replace(/ \d+$/, '')); c.x += 20; c.y -= 20;
       list.splice(list.indexOf(n) + 1, 0, c); resetOrder(); sel = c; commit(true); full();
     }
+    function delMany(list) {
+      list = list.filter(n => parent(n) || roots.length > 1); if (!list.length) { alert('No puedes borrar el widget raíz.'); return; }
+      list.forEach(n => { const l = siblings(n), i = l.indexOf(n); if (i >= 0) l.splice(i, 1); });
+      sel = null; ms = new Set(); resetOrder(); commit(true); full();
+    }
+    function alignSel(kind) {
+      const L = topOnly(); if (L.length < 1) return; const pr = sel && L.includes(sel) ? sel : L[0];
+      const bb = n => ({ l: n.x - n.w / 2, r: n.x + n.w / 2, t: n.y + n.h / 2, b: n.y - n.h / 2 });
+      const B = L.map(bb), minL = Math.min(...B.map(b => b.l)), maxR = Math.max(...B.map(b => b.r)), maxT = Math.max(...B.map(b => b.t)), minB = Math.min(...B.map(b => b.b));
+      if (kind === 'l') L.forEach(n => n.x = minL + n.w / 2); if (kind === 'r') L.forEach(n => n.x = maxR - n.w / 2); if (kind === 'ch') L.forEach(n => n.x = (minL + maxR) / 2);
+      if (kind === 't') L.forEach(n => n.y = maxT - n.h / 2); if (kind === 'b') L.forEach(n => n.y = minB + n.h / 2); if (kind === 'cv') L.forEach(n => n.y = (maxT + minB) / 2);
+      if (kind === 'sw') L.forEach(n => n.w = pr.w); if (kind === 'sh') L.forEach(n => n.h = pr.h);
+      if ((kind === 'dh' || kind === 'dv') && L.length > 2) {
+        const h = kind === 'dh', S = L.slice().sort((a, b) => h ? a.x - b.x : b.y - a.y), sz = n => h ? n.w : n.h;
+        const start = h ? Math.min(...B.map(b => b.l)) : Math.max(...B.map(b => b.t)), end = h ? Math.max(...B.map(b => b.r)) : Math.min(...B.map(b => b.b));
+        const total = Math.abs(end - start), gap = (total - S.reduce((a, n) => a + sz(n), 0)) / (S.length - 1); let cur = start;
+        S.forEach(n => { if (h) { n.x = cur + n.w / 2; cur += n.w + gap; } else { n.y = cur - n.h / 2; cur -= n.h + gap; } });
+      }
+      L.forEach(n => { n.x = Math.round(n.x * 100) / 100; n.y = Math.round(n.y * 100) / 100; n.w = Math.round(n.w); n.h = Math.round(n.h); touched(n); styleNode(n, divOf.get(n)); });
+      refreshCoords(); commit(); drawProp();
+    }
     function delNode(n) {
       const list = siblings(n); if (list === roots && roots.length === 1) { alert('No puedes borrar el widget raíz.'); return; }
       const i = list.indexOf(n); list.splice(i, 1); sel = null; resetOrder(); commit(true); full();
@@ -440,7 +488,7 @@
       hier.append(panelHead('Hierarchy', hier, () => hierCol, v => hierCol = v), mk('div', { class: 'hint' }, 'Mantén pulsado y arrastra para cambiar la capa'));
       const pb = mk('div', { class: 'pb' }); hier.append(pb);
       flat().forEach(({ n, d }) => {
-        const row = mk('div', { class: 'row' + (n === sel ? ' on' : ''), style: `padding-left:${.5 + d * 1.6}em` });
+        const row = mk('div', { class: 'row' + (ms.has(n) ? ' on' : ''), style: `padding-left:${.5 + d * 1.6}em` });
         row._n = n;
         row.append(mk('span', { class: 'caret', onclick: ev => { ev.stopPropagation(); if (collapsed.has(n)) collapsed.delete(n); else collapsed.add(n); drawHier(); } }, n.kids.length ? (collapsed.has(n) ? '▶' : '▼') : ''),
           mk('span', { class: 'ic' }, ICON[n.kind]), mk('span', { class: 'nm' }, n.name),
@@ -465,7 +513,7 @@
       };
       const end = e => {
         if (e.pointerId !== pid) return; clearTimeout(t); cleanup();
-        if (drag) { clear(); if (tgt && tgt !== n) moveNode(n, tgt, mode); else drawHier(); } else if (Math.abs(e.clientY - sx) < 8) select(n);
+        if (drag) { clear(); if (tgt && tgt !== n) moveNode(n, tgt, mode); else drawHier(); } else if (Math.abs(e.clientY - sx) < 8) { if (multi || e.shiftKey || e.ctrlKey || e.metaKey) toggleSel(n); else select(n); }
       };
       function cleanup() { removeEventListener('pointermove', mv); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); }
       addEventListener('pointermove', mv, { passive: false }); addEventListener('pointerup', end); addEventListener('pointercancel', end);
@@ -483,7 +531,16 @@
       prop.textContent = ''; prop.classList.toggle('col', propCol);
       prop.append(panelHead('Ajustes de propiedad', prop, () => propCol, v => propCol = v));
       const pb = mk('div', { class: 'pb' }); prop.append(pb);
-      const n = sel; if (!n) { pb.append(mk('div', { class: 'hint' }, 'Toca un widget o elígelo en la jerarquía.')); return; }
+      if (ms.size > 1) {
+        pb.append(mk('div', { class: 'sec' }, ms.size + ' widgets seleccionados'));
+        const g = (t, k, tt) => mk('button', { title: tt, onclick: () => alignSel(k) }, t);
+        pb.append(mk('div', { class: 'blk' }, mk('div', {}, 'Alinear'), mk('div', { class: 'alg' }, g('⇤', 'l', 'Izquierda'), g('↔', 'ch', 'Centro horizontal'), g('⇥', 'r', 'Derecha'), g('⤒', 't', 'Arriba'), g('↕', 'cv', 'Centro vertical'), g('⤓', 'b', 'Abajo'))));
+        pb.append(mk('div', { class: 'blk' }, mk('div', {}, 'Distribuir / igualar (usa el widget resaltado de referencia)'), mk('div', { class: 'alg' }, g('⇹ H', 'dh', 'Distribuir horizontal (3+)'), g('⇳ V', 'dv', 'Distribuir vertical (3+)'), g('= W', 'sw', 'Mismo ancho'), g('= H', 'sh', 'Mismo alto'))));
+        pb.append(mk('div', { class: 'blk' }, mk('button', { style: 'width:100%;padding:.5em;background:#8b2020;border:0', onclick: () => delMany(topOnly()) }, '🗑 Borrar selección')));
+        pb.append(mk('div', { class: 'blk path' }, 'Se alinea con las coordenadas de cada widget; mejor si están dentro del mismo contenedor. Arrastra uno para mover todos. Flechas: 1px (Shift: 10px).'));
+        return;
+      }
+      const n = sel; if (!n) { pb.append(mk('div', { class: 'hint' }, 'Toca un widget o elígelo en la jerarquía. Botón ☑ o Shift/Ctrl+clic: selección múltiple.')); return; }
       const kindName = { image: 'imagen', label: 'texto', button: 'botón', container: 'contenedor' }[n.kind];
       const nmI = mk('input', { type: 'text', value: n.name, style: 'flex:1;min-width:0', placeholder: 'Nombre del widget', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
       const nmW = mk('div', { class: 'path', style: 'color:#f5a623;display:none' }, 'Ya hay un hermano con ese nombre.');
@@ -498,7 +555,7 @@
       pb.append(mk('div', { class: 'sec' }, 'Propiedad del ' + kindName));
       if (n.kind === 'image' || n.kind === 'button') {
         const used = [...new Set(allNodes().map(x => x.sprite).filter(Boolean))];
-        const list = [...new Set([...SPRITES, ...used])];
+        const list = [...new Set([...favs(), ...recs().slice(0, 8), ...SPRITES, ...used])];
         const strip = mk('div', { class: 'sprites' }, list.map(sp => mk('button', { class: 'sb' + (n.sprite === sp ? ' on' : ''), title: sp, onclick: () => { apply(n, () => n.sprite = sp); drawProp(); } }, thumb(sp), mk('span', {}, sp === SQUARE ? 'cuadrado' : sp.length > 16 ? sp.slice(0, 15) + '…' : sp))));
         const inp = mk('input', { type: 'text', value: n.sprite || '', style: 'width:100%', placeholder: 'Nombre del sprite o *ID' });
         inp.addEventListener('change', () => { apply(n, () => n.sprite = inp.value.trim() || SQUARE); drawProp(); });
@@ -527,7 +584,9 @@
       par.append(mk('div', { class: 'sec' }, 'Parámetro'), mk('div', { class: 'par', onclick: () => { paramOpen = !paramOpen; drawProp(); } }, F.map(([k, g]) => mk('b', {}, k + rnd(g()))), mk('b', {}, paramOpen ? '▼' : '▲')));
       if (paramOpen) F.forEach(([k, g, s]) => par.append(stepper(k, g, v => { apply(n, () => s(v)); par.querySelector('.par').childNodes.forEach((b, i) => { if (F[i]) b.textContent = F[i][0] + rnd(F[i][1]()); }); })));
       pb.append(par);
-      pb.append(mk('div', { class: 'blk' }, mk('div', { class: 'path' }, 'Ruta para scripts: ' + pathOf(n))));
+      const cpB = mk('button', { style: 'background:#f5a623;color:#111;border:0;padding:.4em .9em;font-weight:700;flex:none' }, '📋 Copiar ruta');
+      cpB.onclick = async () => { const t = pathOf(n); try { await navigator.clipboard.writeText(t); } catch (e) { const a = mk('textarea', {}); a.value = t; root.append(a); a.select(); try { document.execCommand('copy'); } catch (e2) { } a.remove(); } cpB.textContent = '✔ Copiada'; setTimeout(() => cpB.textContent = '📋 Copiar ruta', 1200); };
+      pb.append(mk('div', { class: 'blk lbl' }, mk('div', { class: 'path', style: 'flex:1' }, 'Ruta para scripts: ' + pathOf(n)), cpB));
       if (n.rawhdr) pb.append(mk('div', { class: 'blk path' }, 'Este widget conserva datos originales del juego. Si lo mueves o cambias, se reconstruye con valores estándar.'));
     }
 
@@ -537,11 +596,20 @@
       const t = serialize(); try { if (opts.onChange && t !== opts.text) opts.onChange(t); } catch (e) { }
       try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) { }
       try { screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); } catch (e) { }
-      root.remove(); opts.onClose && opts.onClose(t);
+      document.body.style.overflow = bodyOv; root.remove(); opts.onClose && opts.onClose(t);
     }
     root.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+    root.addEventListener('touchmove', e => { if (gest || (e.target.closest && e.target.closest('.w,.sel,.hd'))) e.preventDefault(); }, { passive: false });
+    const bodyOv = document.body.style.overflow; document.body.style.overflow = 'hidden';
+    addEventListener('keydown', function ak(e) {
+      if (!document.body.contains(root)) { removeEventListener('keydown', ak); return; }
+      if (/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '') || !sel) return;
+      const st = e.shiftKey ? 10 : 1, d = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, st], ArrowDown: [0, -st] }[e.key];
+      if (d) { e.preventDefault(); (ms.size > 1 ? topOnly() : [sel]).forEach(n => { n.x += d[0]; n.y += d[1]; touched(n); styleNode(n, divOf.get(n)); }); refreshCoords(); commit(); if (ms.size <= 1) drawProp(); }
+      else if (e.key === 'Delete' && ms.size > 1) { e.preventDefault(); delMany(topOnly()); }
+    });
     root.tabIndex = 0; root.focus();
-    addEventListener('keydown', function kd(e) { if (!document.body.contains(root)) { removeEventListener('keydown', kd); return; } if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); e.shiftKey ? doRedo() : doUndo(); } else if ((e.ctrlKey || e.metaKey) && e.key === 'y') { e.preventDefault(); doRedo(); } else if (e.key === 'Delete' && sel && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) delNode(sel); });
+    addEventListener('keydown', function kd(e) { if (!document.body.contains(root)) { removeEventListener('keydown', kd); return; } if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); e.shiftKey ? doRedo() : doUndo(); } else if ((e.ctrlKey || e.metaKey) && e.key === 'y') { e.preventDefault(); doRedo(); } else if (e.key === 'Delete' && sel && ms.size <= 1 && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) delNode(sel); });
     full(); fit();
     return { close };
   }
