@@ -139,3 +139,18 @@ Pide pantalla completa y orientación horizontal (en móvil gira el teléfono).
 - Eventos: `OnAttacked`, `OnPlayerJump`, `OnPlayerJumpStop`, `OnPlayerHandHeld`, `OnPlayerMove`; funciones `Vector2Angle`, `Vector2Normalize`, `Vector2Magnitude`.
 - Script Cliente (declare 12): no admite `foreach` ni `GetEntityOwner`; el editor lo avisa como error.
 - Fn global: se llama desde otro script con `extern fn Nombre(...) id "FC_..."` (el id es el de la Fn en el Script Global).
+
+## Editor de bloques (pantalla completa)
+Botón «🧩 Bloques (pantalla completa)» en las pestañas de Script (plantilla, HUD y scripts del mapa). Trabaja sobre el código: texto → bloques → texto (`js/blocks-ast.js` convierte y conserva los comentarios `#`; `js/blocks.js` es la interfaz).
+- Paleta izquierda con categorías EVENTO / ACCIÓN / JUEGO / DATOS / LÓGICA / VAR / FUNC, buscador y 📌 para fijarla. Arrastra bloques al lienzo; los valores van en las ranuras ＋ (o toca ＋ para elegir).
+- Arrastrar un bloque mueve también los de abajo. Suelta sobre la paleta para borrar. Tocar un bloque: duplicar, desactivar, subir/bajar, borrar.
+- Selector de tipo de script (Global, Equipo, Jugador, Script HUD…) y alternar Script de bloque / Script de cliente (arriba a la derecha).
+- Deshacer/rehacer, Registro de salida (errores del compilador con salto al bloque), Más → Ver/editar código, Copiar código, Ordenar bloques.
+
+### Editor de bloques: novedades
+- Los bloques encajan con muescas sutiles; Si / Bucles / Eventos / Funciones tienen un riel grueso en forma de C. Las funciones con retorno muestran «Valor de retorno» al pie.
+- Se puede soltar cualquier bloque en cualquier parte del lienzo. Los bloques sueltos se guardan al final del script como comentarios `#~` (el juego los ignora).
+- Al tocar un hueco ＋ el panel izquierdo muestra solo lo compatible. El hueco «Entidad» solo acepta entidades o variables «Cualquier tipo».
+- Paneles VAR y FUNC con pestañas ACTUAL / GLOBAL, «CREAR VARIABLE» y «CREAR FUNCIÓN» (al crear una función aparece su bloque de llamada). Arrastra el rombo ◆ de una variable para obtener su bloque de uso. El botón «X=» de una variable temporal crea el bloque que cambia su valor.
+- Interfaz en español. Los nombres se traducen automáticamente (`js/es.js`); el script se sigue escribiendo en inglés. Corrige traducciones en `data/nombres-es.json`.
+- Si el script no tiene versión de cliente, al elegir «Script de cliente» se crea (en mapas se enlaza igual que el script base; prueba siempre con una copia del mapa).

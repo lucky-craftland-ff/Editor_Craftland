@@ -127,6 +127,15 @@ Map_.apply=function(M,gid,text){
   set('lastEditTime',['s',String(Math.floor(Date.now()/1000))]);
   M.applied[gid]=text;delete M.drafts[gid];M.dirtyGraphs.add(gid);return r;
 };
+/* crea un script de CLIENTE vacío enlazado igual que el script base (misma clave del meta f87) */
+Map_.addClient=function(M,gid){
+  const base=M.bind.find(b=>b.gid===gid);if(!base||!M.byId[gid])return null;
+  const prefix=gid.replace(/[0-9a-fA-F-]{36}$/,'')||'GR_';const cgid=prefix+CTS.uuid();
+  const cg=['o',[['id',['s',cgid]],['declare',['i',CTS.CLIENT_DECLARE]],['lastEditTime',['s',String(Math.floor(Date.now()/1000))]],['graphVarDefines',['a',[]]],['contents',['a',[]]],['canvas',['o',[['positionX',['f',-1200]],['positionY',['f',-300]],['scale',['f',0.2]]]]]]];
+  M.graphs.push(cg);M.byId[cgid]=cg;M.bind.push({type:base.type,name:base.name,gid:cgid,added:true,after:gid});
+  M.cache[cgid]={text:'',unknown:[],level:'exact',msg:'',enc:Map_.code(M,gid).enc,failed:false};
+  M.dirtyGraphs.add(cgid);M.bindDirty=true;return cgid;
+};
 Map_.pending=function(M){return Object.keys(M.drafts).filter(gid=>M.drafts[gid]!==(M.applied[gid]!==undefined?M.applied[gid]:Map_.code(M,gid).text))};
 /* ---------- HUDs ---------- */
 Map_.setHudText=function(M,hudId,text){
@@ -165,6 +174,15 @@ Map_.save=async function(M,targetSlot){
   const pd=concat(M.pdF.map(x=>x.f===1?f1raw:(x.f===4&&f4raw)?f4raw:x.raw));
   // 2) meta: tamaño y MD5
   let meta=M.meta;
+  if(meta&&M.bindDirty){
+    const added=M.bind.filter(b=>b.added);let done=false;
+    meta=concat(fields(meta).map(x=>{
+      if(x.f!==87||done)return x.raw;
+      const subs=fields(x.pl);if(!subs.some(s=>s.f===2))return x.raw;done=true;
+      const ents=added.map(b=>ld(2,concat([...(b.type?[vi(1,b.type)]:[]),ld(2,CTS.utf8(b.name)),ld(3,CTS.utf8(b.gid))])));
+      return ld(87,concat([...subs.map(q=>q.raw),...ents]));
+    }));
+  }
   if(meta){
     const pieces=fields(meta).map(x=>x.f===15?vi(15,pd.length):x.f===20?ld(20,md5(pd)):x.raw);meta=concat(pieces);
   }
@@ -470,6 +488,9 @@ function codeEditor(get,set,onChange,errs,opts){
 const KW_CHOICES=[['var','var x: Int = 0'],['asignar','x = x + 1'],['if','if x > 0:'],['else','else:'],['while','while x < 10:'],['for','for i in range(0, 10, 1):'],['llamar','MiFuncion(x)'],['wait','wait(500)'],['wait_frame','wait_frame()'],['set','set(entidad, "Clase", "Propiedad", valor)'],['return','return x'],['break','break'],['pass','pass'],['comentario','# comentario']];
 function textToRows(text){return text.replace(/\r\n?/g,'\n').split('\n').map(l=>{const m=/^[ \t]*/.exec(l)[0].replace(/\t/g,'    ').length;return{ind:Math.floor(m/4),text:l.trim()}}).filter((r,i,a)=>!(r.text===''&&(i===a.length-1)))}
 function rowsToText(rows){return rows.map(r=>'    '.repeat(r.ind)+r.text).join('\n')+'\n'}
+/* editor de bloques en pantalla completa (js/blocks.js) */
+function widgetPaths(text){try{const out=[];(function w(l,pre){(l||[]).forEach(n=>{const p=pre?pre+'/'+n.name:n.name;out.push(p);w(n.kids||n.children,p)})})(CTS.parseWidgets(text).roots,'');return out}catch(e){return[]}}
+function openBlocks(scripts,start,after){if(!window.CTSBlocks){toast('El editor de bloques no cargó','err');return}CTSBlocks.open({scripts,start:start||0,widgets:scripts.widgets,onClose:()=>{after&&after()}})}
 function blockEditor(get,set,onChange,errs){
   let rows=textToRows(get());const box=el('div',{class:'blocks'});
   const commit=()=>{set(rowsToText(rows));onChange&&onChange();draw()};
@@ -554,9 +575,10 @@ function viewScript(){
     el('option',{value:''},'Empezar con…'),el('option',{value:'fn-ret'},'Fn con retorno'),el('option',{value:'fn-sin'},'Fn sin retorno'),el('option',{value:'ev-awake'},'Evento: Al iniciar'),el('option',{value:'ev-press'},'Evento: Al pulsar botón'),el('option',{value:'ev-custom'},'Evento personalizado'),el('option',{value:'bloque'},'Otro bloque (start …)'));
   const prob=el('div');
   const check=()=>{const r=A.compileScript(S.code,{enc:St.enc.script});errsCache=[...r.errors,...r.warnings];prob.innerHTML='';prob.append(problems(errsCache,p=>editor.goto&&editor.goto(p.line)));editor.refresh&&editor.refresh();return r};
-  const mk=()=>S.mode==='blocks'?blockEditor(()=>S.code,v=>{S.code=v;save()},()=>{},()=>errsCache):codeEditor(()=>S.code,v=>{S.code=v;save()},null,()=>errsCache);
+  const openBl=()=>openBlocks([{group:'Script',label:S.name||'Plantilla',get:()=>S.code,set:v=>{S.code=v;save()},check:t=>{const r=A.compileScript(t,{enc:St.enc.script});return [...r.errors,...r.warnings]}}],0,()=>{S.mode='code';save();render()});
+  const mk=()=>codeEditor(()=>S.code,v=>{S.code=v;save()},null,()=>errsCache);
   editor=mk();const edHolder=el('div',{class:'edholder'},editor);
-  const modeBtns=el('div',{class:'seg'},['code','blocks'].map(m=>el('button',{class:S.mode===m?'on':'',onclick:()=>{S.mode=m;save();render()}},m==='code'?'Código':'Bloques')));
+  const modeBtns=el('div',{class:'seg'},['code','blocks'].map(m=>el('button',{class:S.mode===m?'on':'',onclick:()=>{if(m==='blocks'){openBl();return}S.mode=m;save();render()}},m==='code'?'Código':'🧩 Bloques (pantalla completa)')));
   const bar=el('div',{class:'bar'},modeBtns,startSel,el('button',{onclick:()=>catalogPicker(t=>{if(S.mode==='blocks'){S.code=S.code.replace(/\n*$/,'\n')+'    '+t+'\n';save();render()}else editor.insert&&editor.insert(t)})},'＋ Bloque'),
     el('button',{class:'ghost',onclick:()=>{const r=check();toast(r.errors.length?r.errors.length+' error(es)':'Código correcto','ok')}},'Validar'));
   const safeRow=S.safe&&S.safe.fid!=='exact'?el('label',{class:'safe'},el('input',{type:'checkbox',checked:!!S.useSafe,onchange:e=>{S.useSafe=e.target.checked;save()}}),' Modo seguro: exportar el contenido original sin recompilar (solo cambian nombre y portada)'):null;
@@ -619,12 +641,14 @@ function viewHud(){
     if(c.pw&&c.pw.roots)drawPreview(canvas,c.pw.roots);return c;
   };
   const sub=el('div',{class:'seg'},[['ui','Interfaz (widgets)'],['code','Script'],['client','Script Cliente']].map(([k,t])=>el('button',{class:S.sub===k?'on':'',onclick:()=>{S.sub=k;save();render()}},t)));
-  const modeBtns=el('div',{class:'seg'},['code','blocks'].map(m=>el('button',{class:S.mode===m?'on':'',onclick:()=>{S.mode=m;save();render()}},m==='code'?'Código':'Bloques')));
+  const openBlH=()=>{const sc=[{group:'Script HUD',label:S.name||'HUD',get:()=>S.code,set:v=>{S.code=v;save()},check:t=>{const c=A.checkHud();return [...c.codeErrors,...c.codeWarnings]},client:{get:()=>S.clientCode||'',set:v=>{S.clientCode=v;save()},check:t=>{const c=A.checkHud();return [...c.clientErrors,...c.clientWarnings]}}}];sc.widgets=widgetPaths(S.widgets);openBlocks(sc,0,()=>render())};
+  const modeBtns=el('div',{class:'seg'},['code','blocks'].map(m=>el('button',{class:S.mode==='code'&&m==='code'?'on':'',onclick:()=>{if(m==='blocks'){openBlH();return}S.mode=m;save();render()}},m==='code'?'Código':'🧩 Bloques (pantalla completa)')));
   const mkUi=()=>codeEditor(()=>S.widgets,v=>{S.widgets=v;save()},null,()=>errsUi);
-  const mkCode=()=>S.sub==='client'?codeEditor(()=>S.clientCode||'',v=>{S.clientCode=v;save()},null,()=>errsCli):S.mode==='blocks'?blockEditor(()=>S.code,v=>{S.code=v;save()},()=>{},()=>errsCode):codeEditor(()=>S.code,v=>{S.code=v;save()},null,()=>errsCode);
+  const mkCode=()=>S.sub==='client'?codeEditor(()=>S.clientCode||'',v=>{S.clientCode=v;save()},null,()=>errsCli):codeEditor(()=>S.code,v=>{S.code=v;save()},null,()=>errsCode);
   uiEd=mkUi();codeEd=mkCode();
   const edHolder=el('div',{class:'edholder'},S.sub==='ui'?uiEd:codeEd);
   const bar=el('div',{class:'bar'},sub,S.sub==='code'?modeBtns:null,
+    S.sub==='client'?el('button',{class:'primary',onclick:()=>{S.sub='client';openBlH()}},'🧩 Bloques (pantalla completa)'):null,
     S.sub!=='ui'?el('button',{onclick:()=>catalogPicker(t=>{if(S.sub==='client'){codeEd.insert&&codeEd.insert(t);return}if(S.mode==='blocks'){S.code=S.code.replace(/\n*$/,'\n')+'    '+t+'\n';save();render()}else codeEd.insert&&codeEd.insert(t)},{client:S.sub==='client'})},'＋ Bloque'):
       el('select',{onchange:e=>{const v=e.target.value;if(!v)return;const lines={container:'container Nombre pos=0,0 size=100,100',image:'image Nombre pos=0,0 size=100,100 color=#FFFFFF sprite=T_34_M_WS_ICON_SQUARE',label:'label Nombre pos=0,0 size=200,30 text="Texto" font=20 align=center color=#FFFFFF',button:'button Nombre pos=0,0 size=120,50 color=#FFFFFF01'};uiEd.insert&&uiEd.insert(lines[v]);e.target.value=''}},el('option',{value:''},'＋ Widget…'),['container','image','label','button'].map(k=>el('option',{value:k},k))),
     S.sub==='client'?el('button',{class:'ghost',onclick:()=>{if((S.clientCode||'').trim()&&!confirm('Esto reemplaza la interfaz, el script y el Script Cliente actuales por el ejemplo «Panel Hacker». ¿Continuar?'))return;S.name='Panel Hacker';S.widgets=A.PANEL_WIDGETS;S.code="# (sin script de HUD)\n";S.clientCode=A.PANEL_CLIENT;save();render()}},'Cargar ejemplo Panel Hacker'):null,
@@ -732,11 +756,26 @@ function graphPanel(rec){
   editor=codeEditor(()=>MAPS.current(MAP,gid),v=>{MAP.drafts[gid]=v},null,()=>errs);
   const apply=el('button',{class:'primary',onclick:()=>{const r=MAPS.apply(MAP,gid,MAPS.current(MAP,gid));if(r.errors.length){check();toast('Corrige '+r.errors.length+' error(es) antes de aplicar','err');return}check();toast('Aplicado. Pulsa «Guardar mapa» para descargar el .zip','ok')}},'Aplicar al mapa');
   const revert=el('button',{class:'ghost',onclick:()=>{if(!confirm('¿Volver al script original del mapa?'))return;delete MAP.drafts[gid];delete MAP.applied[gid];MAP.dirtyGraphs.delete(gid);toast('Para revertir también lo ya aplicado, vuelve a abrir el mapa','warn');render()}},'Descartar borrador');
-  const bar=el('div',{class:'bar'},el('button',{onclick:()=>catalogPicker(t=>editor.insert&&editor.insert(t))},'＋ Bloque'),el('button',{class:'ghost',onclick:()=>{const r=check();toast(r.errors.length?r.errors.length+' error(es)':'Código correcto','ok')}},'Validar'),apply,revert,state);
+  const bar=el('div',{class:'bar'},el('button',{class:'primary',onclick:()=>openMapBlocks(gid)},'🧩 Bloques (pantalla completa)'),el('button',{onclick:()=>catalogPicker(t=>editor.insert&&editor.insert(t))},'＋ Bloque'),el('button',{class:'ghost',onclick:()=>{const r=check();toast(r.errors.length?r.errors.length+' error(es)':'Código correcto','ok')}},'Validar'),apply,revert,state);
   const hold=el('div',{class:'edholder'},editor);
   box.append(bar,hold,prob);
   hold.addEventListener('input',()=>{clearTimeout(check.t);check.t=setTimeout(check,350)});
   setTimeout(check,0);setTimeout(()=>{if(MS.gotoLine){editor.goto&&editor.goto(MS.gotoLine);MS.gotoLine=0}},40);return box;
+}
+function openMapBlocks(gid){
+  const recs=MAPS.list(MAP),gname={global:'Global',team:'Equipo',player:'Jugador',object:'Objetos',hud:'Script HUD',type:'Otros',other:'Otros'};
+  const mkT=r=>({get:()=>MAPS.current(MAP,r.gid),set:v=>{MAP.drafts[r.gid]=v},check:t=>{const x=MAPS.compile(MAP,r.gid,t);return [...x.errors,...x.warnings]}});
+  const bk=g=>{const b=MAP.bind.find(x=>x.gid===g);return b?b.type+'|'+b.name:'g|'+g};
+  const sc=[];let start=0;const used=new Set();
+  recs.filter(r=>!r.client).forEach(r=>{
+    const o=Object.assign({group:gname[r.kind]||r.kind,label:r.label},mkT(r));
+    const cl=recs.find(c=>c.client&&!used.has(c.gid)&&bk(c.gid)===bk(r.gid));if(cl){used.add(cl.gid);o.client=mkT(cl)}
+    else if(MAP.bind.some(b=>b.gid===r.gid)){o.mkClient=()=>{const ng=MAPS.addClient(MAP,r.gid);if(!ng)return null;return mkT({gid:ng})}}
+    if(r.gid===gid||(cl&&cl.gid===gid))start=sc.length;sc.push(o)});
+  recs.filter(r=>r.client&&!used.has(r.gid)).forEach(r=>{const o=Object.assign({group:'Script de cliente',label:r.label},mkT(r));if(r.gid===gid)start=sc.length;sc.push(o)});
+  const cur=recs.find(r=>r.gid===gid);
+  const h=cur&&cur.hudId!=null?MAP.hudByNum(cur.hudId):null;if(h)sc.widgets=widgetPaths(h.text);
+  openBlocks(sc,start,()=>render());
 }
 function mapScriptView(opts){
   const root=el('section',{class:'view'});
