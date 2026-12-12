@@ -11,7 +11,9 @@
   const SQUARE = 'T_34_M_WS_ICON_SQUARE';
 
   const CSS = `
-.cte{position:fixed;inset:0;z-index:99999;background:radial-gradient(120% 120% at 10% 0%,#3b3350 0%,#241e33 45%,#17131f 100%);color:#e8e8ee;font-family:"Bahnschrift","Roboto Condensed","Arial Narrow",system-ui,sans-serif;font-stretch:condensed;user-select:none;-webkit-user-select:none;touch-action:none;overflow:hidden;font-size:clamp(10px,2.3vh,17px)}
+.cte{position:fixed;inset:0;z-index:99999;background:radial-gradient(120% 120% at 10% 0%,#3b3350 0%,#241e33 45%,#17131f 100%);color:#e8e8ee;font-family:"Bahnschrift","Roboto Condensed","Arial Narrow",system-ui,sans-serif;font-stretch:condensed;user-select:none;-webkit-user-select:none;touch-action:none;overflow:hidden;font-size:clamp(7px,1.9vh,15px);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.cte input,.cte textarea,.cte select{user-select:text;-webkit-user-select:text;touch-action:auto;font-size:max(16px,1em)}
+@media (max-height:520px){.cte{font-size:clamp(6px,1.7vh,9px)}.cte input,.cte textarea,.cte select{font-size:12px}.cte #hier{width:clamp(130px,22vw,200px)}.cte #prop{width:clamp(150px,27vw,240px)}.cte .tools button{width:2.6em;height:2.6em}.cte .hd{width:22px;height:22px;font-size:12px}}
 .cte *{box-sizing:border-box}
 .cte button{font:inherit;color:inherit;cursor:pointer}
 .cte .view{position:absolute;inset:0;overflow:hidden}
@@ -54,7 +56,7 @@
 .cte .bgbtn{position:absolute;right:2%;bottom:1.5%;display:flex;align-items:center;gap:.5em;background:rgba(20,20,30,.85);padding:.3em .7em;border:0;font-size:1.2em;text-transform:uppercase}
 .cte .zoom{position:absolute;right:2%;bottom:9%;display:flex;gap:.3em}
 .cte .zoom button{width:2.4em;height:2.4em;background:rgba(20,20,30,.85);border:0;font-size:1.1em}
-.cte .close{position:absolute;right:0;top:0;width:7em;height:2.6em;background:rgba(15,15,25,.92);border:0;font-size:1.3em;clip-path:polygon(18% 0,100% 0,100% 100%,0 100%)}
+.cte .close{position:absolute;right:0;top:0;width:7em;height:2.6em;padding-right:3.2em;background:rgba(15,15,25,.92);border:0;font-size:1.3em;clip-path:polygon(18% 0,100% 0,100% 100%,0 100%)}
 .cte .coords{position:absolute;left:50%;top:1.2%;transform:translateX(-50%);display:flex;gap:1.6em;background:rgba(15,15,25,.92);padding:.4em 1.2em;font-size:1.5em}
 .cte .coords span.on{color:#f5b21e}
 .cte .sec{padding:.35em .6em;background:#262a36;color:#cfd2dc;text-transform:uppercase;font-size:1em}
@@ -67,6 +69,24 @@
 .cte .sprites{display:flex;gap:.3em;overflow-x:auto;padding:.3em 0}
 .cte .sprites button{flex:0 0 auto;min-width:5.6em;max-width:9em;height:5em;background:#1c1f29;border:2px solid transparent;font-size:.8em;word-break:break-all;overflow:hidden}
 .cte .sprites button.on{border-color:#f5a623}
+.cte .th{display:block;object-fit:contain;background:#0d0f14}
+.cte .sprites button.sb{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:.2em;padding:.2em;width:6em;min-width:6em;height:7em;font-size:.72em}
+.cte .sprites button.sb .th,.cte .sprites button.sb .phd{width:4.6em;height:4.6em;flex:none}
+.cte .phd{display:flex;align-items:center;justify-content:center;background:#2a2f3c;color:#8a93a8;font-size:1.6em}
+.cte .w .im{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
+.cte .spk{position:absolute;inset:0;z-index:40;background:#14161d;display:flex;flex-direction:column}
+.cte .spk .top{display:flex;gap:.5em;align-items:center;padding:.5em .7em;background:#222633}
+.cte .spk .top select,.cte .spk .top input{flex:1;min-width:0;background:#171a22;border:1px solid #3d4455;color:#fff;font:inherit;padding:.4em}
+.cte .spk .grid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(5.4em,1fr));gap:.4em;padding:.6em;align-content:start}
+.cte .spk .grid button{aspect-ratio:1;background:#1c1f29;border:2px solid transparent;padding:.15em;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;font-size:.7em;word-break:break-all;color:#9aa}
+.cte .spk .grid button.on{border-color:#f5a623}
+.cte .spk .grid button img{width:100%;height:100%;object-fit:contain}
+.cte .spk .bot{display:flex;align-items:center;gap:.6em;padding:.5em .8em;background:#222633}
+.cte .spk .bot .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cte .spk .bot .ok{background:#f5a623;color:#111;border:0;padding:.5em 1.4em;font-weight:700}
+.cte .spk .bot .cx{background:#000;border:0;padding:.5em 1em}
+.cte .spk .cfg{padding:.4em .7em;background:#1b1e28;font-size:.8em;display:none}
+.cte .spk .cfg textarea{width:100%;height:5em}
 .cte .par{display:flex;justify-content:space-between;color:#9aa;font-size:1.1em;cursor:pointer;padding:.2em 0}
 .cte .par b{font-weight:400}
 .cte .par b.on{color:#f5b21e}
@@ -99,6 +119,96 @@
   }
   const rgbOf = c => '#' + String(c || 'FFFFFF').replace('#', '').slice(0, 6).padEnd(6, 'F');
   const alphaOf = c => { c = String(c || 'FFFFFF').replace('#', ''); return c.length >= 8 ? parseInt(c.slice(6, 8), 16) : 255; };
+
+
+  /* ---------- sprites desde el CDN ---------- */
+  // Plantillas de URL (una por línea). Marcadores: {id} = itemID, {icon} = nombre de icono, {name}. Se guardan en este navegador.
+  const CDN_DEF = ['https://cdn.garenanow.com/gstaticff/icon/{id}.png', 'https://cdn.garenanow.com/gstaticff/icon/{icon}.png', 'https://cdn.jsdelivr.net/gh/ShahGCreator/icon@main/PNG/{id}.png'];
+  const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
+  let CDN = (lsGet('cte_cdn', '') || '').split('\n').map(x => x.trim()).filter(Boolean); if (!CDN.length) CDN = CDN_DEF.slice();
+  let DB = null, DBP = null; const BYID = new Map(); const okTpl = {}; // plantilla que funcionó
+  function loadDB() {
+    if (DBP) return DBP;
+    DBP = fetch('data/AllItemID.json').then(r => r.json()).then(a => { DB = a; a.forEach(x => BYID.set(String(x.itemID), x)); return a; }).catch(() => { DB = []; return DB; });
+    return DBP;
+  }
+  const isItem = sp => /^\*\d+$/.test(String(sp || ''));
+  function urlsFor(sp) {
+    sp = String(sp || ''); if (!sp) return [];
+    const id = isItem(sp) ? sp.slice(1) : '', it = id ? BYID.get(id) : null;
+    const out = [];
+    const t = CDN.slice(); if (okTpl.v) { const i = t.indexOf(okTpl.v); if (i > 0) { t.splice(i, 1); t.unshift(okTpl.v); } }
+    for (const tp of t) {
+      if (tp.includes('{id}') && !id) continue;
+      if (tp.includes('{icon}') && !(it && it.icon) && !(!id && /^[\w.-]+$/.test(sp))) continue;
+      out.push([tp, tp.replace('{id}', id).replace('{icon}', it && it.icon ? it.icon : sp).replace('{name}', sp.replace(/^\*/, ''))]);
+    }
+    return out;
+  }
+  // Crea <img> que prueba cada URL hasta que una carga; si ninguna, llama onFail.
+  function loadInto(img, sp, onFail) {
+    const run = () => {
+      const l = urlsFor(sp); let i = 0;
+      const next = () => { if (i >= l.length) { img.removeAttribute('src'); img.dataset.fail = '1'; onFail && onFail(); return; } const [tp, u] = l[i++]; img.onload = () => { okTpl.v = tp; img.dataset.fail = ''; }; img.onerror = next; img.src = u; };
+      next();
+    };
+    if (isItem(sp) && !DB) loadDB().then(run); else run();
+  }
+  function thumb(sp, cls) { // miniatura: imagen real si hay en el CDN; si no, un recuadro con inicial
+    const wrap = mk('div', { class: 'phd ' + (cls || '') }, '▦');
+    if (!sp || sp === SQUARE) { wrap.textContent = '■'; return wrap; }
+    const im = mk('img', { class: 'th ' + (cls || ''), loading: 'lazy', alt: sp });
+    const box = mk('div', { class: cls || '', style: 'display:contents' }, im);
+    loadInto(im, sp, () => { box.replaceChildren(wrap); });
+    return box;
+  }
+  // Fondo por categorías (los nombres de sprite integrados no tienen imagen pública; sólo se listan por nombre)
+  const CATS_BUILTIN = { 'Geométrico': ['T_34_M_WS_ICON_SQUARE'], 'Botones': ['UGC_Btn_02_Big_Normal'], 'Fondos / ranuras': SPRITES_ALL() };
+  function SPRITES_ALL() { return ['FF_UI_incubator_itembg01', 'FF_UI_incubator_itembg02', 'FF_UI_incubator_itembg03', 'FF_UI_incubator_itemB_bg9', 'UI_GachaLimit_QualitySlotBg_06', 'UI_GachaLimit_QualitySlotBg_08', 'FF_UI_HackerStore_QualitySlotBg_06', 'FF_UI_HackerStore_QualitySlotBg_08']; }
+  const CAT_ES = { 'Weapon Skins': 'Armas (skins)', 'Top': 'Ropa: arriba', 'Bottom': 'Ropa: abajo', 'Shoe': 'Ropa: zapatos', 'Head': 'Ropa: cabeza', 'Mask': 'Ropa: máscara', 'Characters': 'Personajes', 'Avatars': 'Avatares', 'Banners': 'Banners', 'Emote': 'Emotes', 'Bundles': 'Paquetes', 'Bundle Create': 'Paquetes (crear)', 'Loot Crates': 'Cajas', 'Exchange Tokens': 'Fichas / canje', 'Vouchers': 'Vales', 'Voice Packs': 'Voces', 'Bag Skins': 'Mochilas', 'Facepaint': 'Pintura facial', 'Skyboard': 'Skyboard', 'Gloo Walls': 'Muros de gel', 'Vehicle Skins': 'Vehículos', 'Parachute': 'Paracaídas', 'Pet Skin': 'Mascotas (skin)', 'Pets': 'Mascotas', 'Grenade Skin': 'Granadas', 'Fist Skins': 'Puños', 'Sticker': 'Stickers', 'Titles': 'Títulos', 'Music': 'Música', '': 'Sin categoría' };
+
+  function pickSprite(host, current, onPick) {
+    const dlg = mk('div', { class: 'spk' }); host.append(dlg);
+    const sel = mk('select', {}), q = mk('input', { type: 'text', placeholder: 'Buscar nombre o ID…' });
+    const grid = mk('div', { class: 'grid' }), nm = mk('div', { class: 'nm' }, current || '—');
+    const cfg = mk('div', { class: 'cfg' }, mk('div', {}, 'URLs del CDN, una por línea. Usa {id} (itemID) y/o {icon} (nombre de icono). Se prueban en orden.'));
+    const ta = mk('textarea', {}); ta.value = CDN.join('\n'); cfg.append(ta, mk('button', { onclick: () => { CDN = ta.value.split('\n').map(x => x.trim()).filter(Boolean); if (!CDN.length) CDN = CDN_DEF.slice(); lsSet('cte_cdn', CDN.join('\n')); okTpl.v = null; draw(); } }, 'Guardar y recargar miniaturas'), mk('button', { onclick: () => { CDN = CDN_DEF.slice(); ta.value = CDN.join('\n'); lsSet('cte_cdn', ''); okTpl.v = null; draw(); } }, 'Restaurar'));
+    let chosen = current || '', cats = [], page = 1, list = [];
+    const PG = 80;
+    const top = mk('div', { class: 'top' }, sel, q, mk('button', { title: 'Configurar CDN', onclick: () => { cfg.style.display = cfg.style.display === 'block' ? 'none' : 'block'; } }, '⚙'));
+    const bot = mk('div', { class: 'bot' }, nm, mk('button', { class: 'cx', onclick: () => dlg.remove() }, 'CANCELAR'), mk('button', { class: 'ok', onclick: () => { dlg.remove(); onPick(chosen); } }, 'CONFIRMAR'));
+    dlg.append(top, cfg, grid, bot);
+    function cell(sp, label) {
+      const b = mk('button', { class: chosen === sp ? 'on' : '', title: label || sp, onclick: () => { chosen = sp; nm.textContent = (label && label !== sp ? label + '  ' : '') + sp; grid.querySelectorAll('button.on').forEach(x => x.classList.remove('on')); b.classList.add('on'); } });
+      if (isItem(sp)) { const im = mk('img', { loading: 'lazy', alt: label || sp }); b.append(im); loadInto(im, sp, () => { im.remove(); b.append(document.createTextNode((label || sp).slice(0, 24))); }); }
+      else b.append(document.createTextNode(sp.replace(/^T_34_M_WS_ICON_/, '').slice(0, 26)));
+      return b;
+    }
+    function draw() {
+      grid.textContent = '';
+      const slice = list.slice(0, page * PG);
+      slice.forEach(e => grid.append(cell(e.sp, e.label)));
+      if (slice.length < list.length) grid.append(mk('button', { style: 'aspect-ratio:auto;grid-column:1/-1;padding:.7em', onclick: () => { page++; draw(); } }, 'Mostrar más (' + (list.length - slice.length) + ')'));
+      if (!list.length) grid.append(mk('div', { class: 'hint', style: 'grid-column:1/-1' }, 'Sin resultados.'));
+    }
+    function refilter() {
+      const c = sel.value, t = q.value.trim().toLowerCase(); page = 1; list = [];
+      const B = Object.entries(CATS_BUILTIN);
+      if (c === '*todos' || c.startsWith('b:')) B.forEach(([k, a]) => { if (c === '*todos' || c === 'b:' + k) a.forEach(x => list.push({ sp: x, label: x })); });
+      if (DB && (c === '*todos' || c.startsWith('t:'))) DB.forEach(x => { if (c !== '*todos' && c !== 't:' + x.type) return; list.push({ sp: '*' + x.itemID, label: x.name || ('ID ' + x.itemID), it: x }); });
+      if (t) list = list.filter(e => e.sp.toLowerCase().includes(t) || (e.label || '').toLowerCase().includes(t) || (e.it && (e.it.icon || '').toLowerCase().includes(t)));
+      draw();
+    }
+    sel.addEventListener('change', refilter); q.addEventListener('input', () => { clearTimeout(q._t); q._t = setTimeout(refilter, 250); });
+    const fillCats = () => {
+      sel.textContent = ''; sel.append(mk('option', { value: '*todos' }, 'TODOS'));
+      Object.keys(CATS_BUILTIN).forEach(k => sel.append(mk('option', { value: 'b:' + k }, k.toUpperCase() + ' (integrados)')));
+      const cnt = {}; (DB || []).forEach(x => cnt[x.type] = (cnt[x.type] || 0) + 1);
+      Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).forEach(k => sel.append(mk('option', { value: 't:' + k }, (CAT_ES[k] || k).toUpperCase() + ' (' + cnt[k] + ')')));
+    };
+    fillCats(); refilter(); loadDB().then(() => { fillCats(); refilter(); });
+  }
 
   function open(opts) {
     const pw0 = CTS.parseWidgets(opts.text || '');
@@ -172,9 +282,17 @@
       if (n.kind === 'label') { d.style.color = hex2css(n.color); d.style.background = 'none'; d.style.fontSize = (n.font || 20) + 'px'; d.style.justifyContent = n.align === 1 ? 'flex-start' : n.align === 3 ? 'flex-end' : 'center'; d.style.textAlign = n.align === 1 ? 'left' : n.align === 3 ? 'right' : 'center'; let lt = d.querySelector(':scope>.lt'); if (!lt) { lt = mk('span', { class: 'lt', style: 'width:100%;pointer-events:none' }); d.prepend(lt); } lt.textContent = n.text; }
       d.classList.toggle('hid', hide.has(n));
     }
+    function setSpriteView(n, d) {
+      d.querySelectorAll(':scope>.sp,:scope>.im').forEach(x => x.remove());
+      if (!(n.kind === 'image' || n.kind === 'button') || !n.sprite || n.sprite === SQUARE) { d.style.backgroundBlendMode = ''; return; }
+      const lbl = () => { d.prepend(mk('span', { class: 'sp' }, n.sprite)); };
+      if (isItem(n.sprite) || /^[\w.-]+$/.test(n.sprite) && urlsFor(n.sprite).length && CDN.some(t => t.includes('{icon}') || t.includes('{name}'))) {
+        const im = mk('img', { class: 'im', alt: '' }); d.prepend(im); loadInto(im, n.sprite, () => { im.remove(); lbl(); });
+      } else lbl();
+    }
     function buildNode(n, host) {
       const d = mk('div', { class: 'w ' + n.kind }); d._n = n; divOf.set(n, d); styleNode(n, d);
-      if ((n.kind === 'image' || n.kind === 'button') && n.sprite && n.sprite !== SQUARE) d.append(mk('span', { class: 'sp' }, n.sprite));
+      setSpriteView(n, d);
       host.append(d); n.kids.forEach(k => buildNode(k, d)); return d;
     }
     function renderStage() {
@@ -360,22 +478,32 @@
       const hold = (btn, d) => { let tm, iv; const stop = () => { clearTimeout(tm); clearInterval(iv); }; btn.addEventListener('pointerdown', ev => { ev.preventDefault(); bump(d); tm = setTimeout(() => { iv = setInterval(() => bump(d), 60); }, 350); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => btn.addEventListener(t, stop)); return btn; };
       return mk('div', { class: 'lbl' }, mk('span', {}, label), mk('div', { class: 'stp' }, hold(mk('button', {}, '−'), -1), inp, hold(mk('button', {}, '+'), 1)));
     }
-    const apply = (n, fn) => { fn(); touched(n); styleNode(n, divOf.get(n)); const d = divOf.get(n); if (d && (n.kind === 'image' || n.kind === 'button')) { d.querySelectorAll(':scope>.sp').forEach(s => s.remove()); if (n.sprite && n.sprite !== SQUARE) d.prepend(mk('span', { class: 'sp' }, n.sprite)); } refreshCoords(); commit(); };
+    const apply = (n, fn) => { fn(); touched(n); styleNode(n, divOf.get(n)); const d = divOf.get(n); if (d && (n.kind === 'image' || n.kind === 'button')) { setSpriteView(n, d); } refreshCoords(); commit(); };
     function drawProp() {
       prop.textContent = ''; prop.classList.toggle('col', propCol);
       prop.append(panelHead('Ajustes de propiedad', prop, () => propCol, v => propCol = v));
       const pb = mk('div', { class: 'pb' }); prop.append(pb);
       const n = sel; if (!n) { pb.append(mk('div', { class: 'hint' }, 'Toca un widget o elígelo en la jerarquía.')); return; }
       const kindName = { image: 'imagen', label: 'texto', button: 'botón', container: 'contenedor' }[n.kind];
-      pb.append(mk('div', { class: 'blk lbl' }, mk('span', {}, ICON[n.kind] + ' ' + n.name), mk('button', { style: 'background:none;border:0', onclick: () => { const v = prompt('Nombre del widget (no repitas nombres entre hermanos):', n.name); if (v && v.trim()) { n.name = v.trim(); touched(n); commit(); drawHier(); drawProp(); } } }, '✎')));
+      const nmI = mk('input', { type: 'text', value: n.name, style: 'flex:1;min-width:0', placeholder: 'Nombre del widget', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
+      const nmW = mk('div', { class: 'path', style: 'color:#f5a623;display:none' }, 'Ya hay un hermano con ese nombre.');
+      nmI.addEventListener('change', () => {
+        const v = nmI.value.trim(); if (!v) { nmI.value = n.name; return; }
+        const sib = (parent(n) ? parent(n).kids : roots).filter(x => x !== n);
+        if (sib.some(x => x.name === v)) { nmW.style.display = 'block'; nmI.value = n.name; return; }
+        nmW.style.display = 'none'; n.name = v; touched(n); commit(); drawHier();
+      });
+      nmI.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') nmI.blur(); });
+      pb.append(mk('div', { class: 'blk lbl' }, mk('span', {}, ICON[n.kind]), nmI), nmW);
       pb.append(mk('div', { class: 'sec' }, 'Propiedad del ' + kindName));
       if (n.kind === 'image' || n.kind === 'button') {
         const used = [...new Set(allNodes().map(x => x.sprite).filter(Boolean))];
         const list = [...new Set([...SPRITES, ...used])];
-        const strip = mk('div', { class: 'sprites' }, list.map(s => mk('button', { class: n.sprite === s ? 'on' : '', onclick: () => { apply(n, () => n.sprite = s); drawProp(); } }, s === SQUARE ? '■ cuadrado' : s)));
+        const strip = mk('div', { class: 'sprites' }, list.map(sp => mk('button', { class: 'sb' + (n.sprite === sp ? ' on' : ''), title: sp, onclick: () => { apply(n, () => n.sprite = sp); drawProp(); } }, thumb(sp), mk('span', {}, sp === SQUARE ? 'cuadrado' : sp.length > 16 ? sp.slice(0, 15) + '…' : sp))));
         const inp = mk('input', { type: 'text', value: n.sprite || '', style: 'width:100%', placeholder: 'Nombre del sprite o *ID' });
         inp.addEventListener('change', () => { apply(n, () => n.sprite = inp.value.trim() || SQUARE); drawProp(); });
-        pb.append(mk('div', { class: 'blk' }, mk('div', {}, 'Gráficos'), strip, inp));
+        const propName = n.kind === 'button' ? 'Recurso Sprite' : 'Forma del Sprite';
+        pb.append(mk('div', { class: 'blk' }, mk('div', {}, 'Gráficos · ' + propName), strip, inp, mk('button', { style: 'width:100%;margin-top:.4em;padding:.5em;background:#f5a623;color:#111;border:0;font-weight:700', onclick: () => pickSprite(root, n.sprite, v => { apply(n, () => n.sprite = v || SQUARE); drawProp(); }) }, 'Ver todos los sprites por categoría')));
       }
       if (n.kind === 'label') {
         const ta = mk('textarea', { rows: 2, style: 'width:100%' }, ''); ta.value = n.text; ta.addEventListener('input', () => apply(n, () => n.text = ta.value));
