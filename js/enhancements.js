@@ -346,7 +346,12 @@
           modal.remove();
         }
       }
-    };
+    },
+      el('div', { class: 'card', style: { maxWidth: '480px', margin: '8vh auto', padding: '16px' } },
+        el('h3', {}, 'Atajos de teclado'),
+        ...SHORTCUTS.map(s => el('div', { style: { display: 'flex', gap: '12px', padding: '3px 0' } },
+          el('b', { style: { minWidth: '150px' } }, s.keys), el('span', {}, s.desc))),
+        el('button', { onclick: () => modal.remove() }, 'Cerrar')));
     document.body.append(modal);
   }
 

@@ -120,3 +120,22 @@ La pestaña **Biblioteca** es de solo lectura. Muestra los ZIP publicados en:
 En GitHub Pages, la página detecta automáticamente los archivos `.zip` de esas carpetas mediante la API pública de GitHub. Para ejecución local o repositorios que no se publiquen en `usuario.github.io`, agrega los nombres de los ZIP en `data/creator-library.json`, usando las claves `worlds`, `huds` y `scripts`.
 
 **Portadas:** los mapas usan la imagen PNG incrustada en `SceneReview_1.bytes`; los HUDs y scripts usan `Cover.bytes`. La biblioteca solo extrae la imagen para mostrarla: no modifica los ZIP originales.
+
+## Editor visual de HUD (pantalla completa)
+
+En las pestañas **HUD** (plantilla) y **Editar HUD** (mapa), en «Interfaz (widgets)», pulsa **🖼 Editor visual (pantalla completa)**.
+Pide pantalla completa y orientación horizontal (en móvil gira el teléfono).
+
+- **Arrastrar** un widget lo mueve; las barras laterales cambian ancho o alto, la esquina ⤡ escala, ↻ rota, ❐ duplica y ✕ borra.
+- **Jerarquía** (izquierda): toca para seleccionar, 👁 oculta en el editor, mantén pulsado y arrastra para cambiar la capa o meter un widget dentro de un contenedor.
+- **Ajustes de propiedad** (derecha): sprite, color, transparencia, texto, fuente, alineación y X / Y / W / H / ∠ con botones − / +. Muestra la ruta que usas en `on press("Box/...")`.
+- Abajo: añadir texto, imagen, botón o contenedor; deshacer / rehacer; «Capa de fondo»; zoom (rueda, pellizco o botones).
+- Los cambios se guardan solos en el texto de widgets. Un widget con datos originales del juego (`raw=`) se reconstruye con valores estándar si lo editas.
+- Los sprites del juego no se pueden dibujar aquí: se ven como rectángulos de color con el nombre del sprite.
+- La rotación (`rot=` en el texto) está sin verificar en el juego: se guarda como ángulo en Z. Prueba con un HUD pequeño antes de usarla en un mapa grande.
+
+## Reglas del lenguaje que añade esta versión
+
+- Eventos: `OnAttacked`, `OnPlayerJump`, `OnPlayerJumpStop`, `OnPlayerHandHeld`, `OnPlayerMove`; funciones `Vector2Angle`, `Vector2Normalize`, `Vector2Magnitude`.
+- Script Cliente (declare 12): no admite `foreach` ni `GetEntityOwner`; el editor lo avisa como error.
+- Fn global: se llama desde otro script con `extern fn Nombre(...) id "FC_..."` (el id es el de la Fn en el Script Global).
