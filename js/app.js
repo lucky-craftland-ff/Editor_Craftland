@@ -574,6 +574,15 @@ function viewScript(){
   return root;
 }
 /* ---------- vista previa de HUD ---------- */
+function previewSprite(g,img,c,l,t,w,h){
+  let hx=String(c||'FFFFFFFF');hx=hx.length===6?hx+'FF':hx.padStart(8,'F');const a=parseInt(hx.slice(6,8),16)/255;
+  g.save();g.globalAlpha=a;
+  if(hx.slice(0,6).toUpperCase()==='FFFFFF'||w<1||h<1){g.drawImage(img,l,t,w,h)}
+  else{const o=document.createElement('canvas');o.width=Math.max(1,Math.round(w));o.height=Math.max(1,Math.round(h));const k=o.getContext('2d');
+    k.drawImage(img,0,0,o.width,o.height);k.globalCompositeOperation='multiply';k.fillStyle='#'+hx.slice(0,6);k.fillRect(0,0,o.width,o.height);
+    k.globalCompositeOperation='destination-in';k.drawImage(img,0,0,o.width,o.height);g.drawImage(o,l,t,w,h)}
+  g.restore();
+}
 function drawPreview(canvas,roots){
   const g=canvas.getContext('2d');const W=canvas.width=canvas.clientWidth*devicePixelRatio||600,H=canvas.height=canvas.clientHeight*devicePixelRatio||360;g.clearRect(0,0,W,H);
   if(!roots||!roots.length){return}
@@ -586,11 +595,14 @@ function drawPreview(canvas,roots){
   const pad=16*devicePixelRatio,sc=Math.min((W-2*pad)/(maxx-minx||1),(H-2*pad)/(maxy-miny||1)),cx=(minx+maxx)/2,cy=(miny+maxy)/2;
   const col=c=>{let h=String(c);h=h.length===6?h+'FF':h.padStart(8,'F');return'rgba('+parseInt(h.slice(0,2),16)+','+parseInt(h.slice(2,4),16)+','+parseInt(h.slice(4,6),16)+','+(parseInt(h.slice(6,8),16)/255).toFixed(3)+')'};
   for(const[n,x,y]of abs){const w=n.w*sc,h=n.h*sc,l=W/2+(x-cx)*sc-w/2,t=H/2-(y-cy)*sc-h/2;
-    if(n.kind==='image'){g.fillStyle=col(n.color);g.fillRect(l,t,w,h)}
-    else if(n.kind==='button'){g.fillStyle=col(n.color);g.fillRect(l,t,w,h);g.strokeStyle='rgba(94,234,212,.7)';g.setLineDash([4,3]);g.lineWidth=1;g.strokeRect(l,t,w,h);g.setLineDash([])}
+    const spr=(n.kind==='image'||n.kind==='button')&&window.CTSSprites?window.CTSSprites.get(n.sprite,()=>{clearTimeout(canvas._rd);canvas._rd=setTimeout(()=>drawPreview(canvas,roots),60)}):null;
+    if(spr&&n.kind==='image'){previewSprite(g,spr,n.color,l,t,w,h)}
+    else if(n.kind==='image'){g.fillStyle=col(n.color);g.fillRect(l,t,w,h)}
+    else if(n.kind==='button'){if(spr)previewSprite(g,spr,n.color,l,t,w,h);else{g.fillStyle=col(n.color);g.fillRect(l,t,w,h)}g.strokeStyle='rgba(94,234,212,.7)';g.setLineDash([4,3]);g.lineWidth=1;g.strokeRect(l,t,w,h);g.setLineDash([])}
     else if(n.kind==='label'){g.fillStyle=col(n.color);g.font=Math.max(7,n.font*sc*.78)+'px system-ui,sans-serif';g.textBaseline='middle';const al=n.align===1?'left':n.align===3?'right':'center';g.textAlign=al;g.fillText(n.text,al==='left'?l:al==='right'?l+w:l+w/2,t+h/2)}
   }
 }
+window.CTSdrawPreview=drawPreview;
 /* ---------- pestaña HUDs ---------- */
 function viewHud(){
   const St=A.S(),S=St.hud;const root=el('section',{class:'view'});let uiEd,codeEd,errsUi=[],errsCode=[],errsCli=[];

@@ -613,5 +613,16 @@
     full(); fit();
     return { close };
   }
+  // Imágenes de sprites para la vista previa (canvas): devuelve la imagen si ya cargó; si no, la pide y llama cb al terminar.
+  const IMGC = new Map();
+  G.CTSSprites = {
+    get(sp, cb) {
+      if (!isItem(sp)) return null; let e = IMGC.get(sp);
+      if (!e) { e = { img: new Image(), ok: false, fail: false, cbs: [] }; IMGC.set(sp, e); const im = e.img; const done = () => { const c = e.cbs.splice(0); c.forEach(f => f()); };
+        im.addEventListener('load', () => { e.ok = true; done(); }); loadInto(im, sp, () => { e.fail = true; });
+      }
+      if (e.ok) return e.img; if (cb && !e.fail && !e.cbs.includes(cb)) e.cbs.push(cb); return null;
+    }
+  };
   G.CTSEditor = { open };
 })(typeof window !== 'undefined' ? window : globalThis);
