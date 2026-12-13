@@ -130,10 +130,11 @@
 
   /* ---------- sprites desde el CDN ---------- */
   // Plantillas de URL (una por línea). Marcadores: {id} = itemID, {icon} = nombre de icono, {name}. Se guardan en este navegador.
-  const CDN_DEF = ['https://cdn.garenanow.com/gstaticff/icon/{id}.png', 'https://cdn.garenanow.com/gstaticff/icon/{icon}.png', 'https://cdn.jsdelivr.net/gh/ShahGCreator/icon@main/PNG/{id}.png'];
+  const CDN_PRED = 'https://raw.githubusercontent.com/0xMe/ff-obb-pngs/refs/heads/main/SPRITES/{icon}.png';
+  const CDN_DEF = [CDN_PRED, 'https://cdn.garenanow.com/gstaticff/icon/{id}.png', 'https://cdn.garenanow.com/gstaticff/icon/{icon}.png', 'https://cdn.jsdelivr.net/gh/ShahGCreator/icon@main/PNG/{id}.png'];
   const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
-  let CDN = (lsGet('cte_cdn', '') || '').split('\n').map(x => x.trim()).filter(Boolean); if (!CDN.length) CDN = CDN_DEF.slice();
+  let CDN = (lsGet('cte_cdn', '') || '').split('\n').map(x => x.trim()).filter(Boolean); if (!CDN.length) CDN = CDN_DEF.slice(); else if (!CDN.includes(CDN_PRED) && lsGet('cte_cdn_pred', '') !== '1') { CDN.unshift(CDN_PRED); lsSet('cte_cdn', CDN.join('\n')); lsSet('cte_cdn_pred', '1'); }
   let DB = null, DBP = null; const BYID = new Map(); const okTpl = {}; // plantilla que funcionó
   function loadDB() {
     if (DBP) return DBP;
@@ -299,12 +300,13 @@
       if (n.kind === 'label') { d.style.color = hex2css(n.color); d.style.background = 'none'; d.style.fontSize = (n.font || 20) + 'px'; d.style.justifyContent = n.align === 1 ? 'flex-start' : n.align === 3 ? 'flex-end' : 'center'; d.style.textAlign = n.align === 1 ? 'left' : n.align === 3 ? 'right' : 'center'; let lt = d.querySelector(':scope>.lt'); if (!lt) { lt = mk('span', { class: 'lt', style: 'width:100%;pointer-events:none' }); d.prepend(lt); } lt.textContent = n.text; }
       d.classList.toggle('hid', hide.has(n));
     }
+    function flipCss(n) { const f = n.kind === 'image' ? (n.flip || 0) : 0; return f ? 'scale(' + (f & 1 ? -1 : 1) + ',' + (f & 2 ? -1 : 1) + ')' : ''; }
     function setSpriteView(n, d) {
       d.querySelectorAll(':scope>.sp,:scope>.im').forEach(x => x.remove());
       if (!(n.kind === 'image' || n.kind === 'button') || !n.sprite || n.sprite === SQUARE) { d.style.backgroundBlendMode = ''; return; }
       const lbl = () => { d.prepend(mk('span', { class: 'sp' }, n.sprite)); };
       if (isItem(n.sprite) || /^[\w.-]+$/.test(n.sprite) && urlsFor(n.sprite).length && CDN.some(t => t.includes('{icon}') || t.includes('{name}'))) {
-        const im = mk('img', { class: 'im', alt: '' }); d.prepend(im); loadInto(im, n.sprite, () => { im.remove(); lbl(); });
+        const im = mk('img', { class: 'im', alt: '' }); im.style.transform = flipCss(n); d.prepend(im); loadInto(im, n.sprite, () => { im.remove(); lbl(); });
       } else lbl();
     }
     function buildNode(n, host) {
@@ -560,6 +562,10 @@
         const inp = mk('input', { type: 'text', value: n.sprite || '', style: 'width:100%', placeholder: 'Nombre del sprite o *ID' });
         inp.addEventListener('change', () => { apply(n, () => n.sprite = inp.value.trim() || SQUARE); drawProp(); });
         const propName = n.kind === 'button' ? 'Recurso Sprite' : 'Forma del Sprite';
+        if (n.kind === 'image') {
+          const fb = (bit, txt, tt) => mk('button', { title: tt, style: 'padding:.4em .8em;margin-left:.4em;border:2px solid ' + ((n.flip || 0) & bit ? '#f5a623' : 'transparent') + ';background:#1c1f29;color:#f5a623;font-weight:700', onclick: () => { apply(n, () => { n.flip = ((n.flip || 0) ^ bit) || undefined; }); drawProp(); } }, txt);
+          pb.append(mk('div', { class: 'blk', style: 'display:flex;align-items:center;justify-content:space-between' }, mk('div', {}, 'Contrarrestar (voltear)'), mk('div', {}, fb(1, '⇋', 'Voltear horizontal (reflejo izquierda↔derecha)'), fb(2, '⇅', 'Voltear vertical (reflejo arriba↔abajo)'))));
+        }
         pb.append(mk('div', { class: 'blk' }, mk('div', {}, 'Gráficos · ' + propName), strip, inp, mk('button', { style: 'width:100%;margin-top:.4em;padding:.5em;background:#f5a623;color:#111;border:0;font-weight:700', onclick: () => pickSprite(root, n.sprite, v => { apply(n, () => n.sprite = v || SQUARE); drawProp(); }) }, 'Ver todos los sprites por categoría')));
       }
       if (n.kind === 'label') {

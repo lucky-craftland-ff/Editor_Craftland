@@ -876,7 +876,7 @@ function bigToColor(b){const x=BigInt.asUintN(32,BigInt(b));return '#'+x.toStrin
 const half=vec2f(.5,.5);
 function rect(w,h,depth,color){return concat([vi(1,Math.round(w)),vi(2,Math.round(h)),vi(3,depth),vi(4,1),vi(5,1),vi(6,color),ld(7,half),ld(8,half),ld(9,vec2f(w,h)),ld(10,half)])}
 const ALIGN={left:1,center:2,right:3};const ALIGN_R={1:'left',2:'center',3:'right'};
-function imagePayload(w){return ld(7,concat([ld(1,rect(w.w,w.h,w.depth,w.cb)),ld(2,utf8(w.sprite)),vi(4,1),vi(5,1),vi(6,1),vi(7,1),vi(8,1),vi(10,4),TAG5(11),F32(1),vi(14,FFFF),vi(15,18446744072412639999n)]))}
+function imagePayload(w){return ld(7,concat([ld(1,rect(w.w,w.h,w.depth,w.cb)),ld(2,utf8(w.sprite)),...(w.flip?[vi(3,w.flip)]:[]),vi(4,1),vi(5,1),vi(6,1),vi(7,1),vi(8,1),vi(10,4),TAG5(11),F32(1),vi(14,FFFF),vi(15,18446744072412639999n)]))}
 function labelPayload(w){return ld(6,concat([ld(1,rect(w.w,w.h,w.depth,w.cb)),ld(2,utf8(w.text)),vi(3,w.font),...(w.align?[vi(4,w.align)]:[]),...(w.extra7?[vi(7,1)]:[])]))}
 function buttonPayload(w){return ld(8,concat([ld(1,rect(w.w,w.h,w.depth,w.cb)),ld(2,utf8(w.sprite)),vi(3,w.c3),vi(4,1),vi(5,w.c5),vi(6,w.c6),vi(8,30),vi(9,22),vi(10,11),vi(11,20)]))}
 function containerPayload(w){return ld(5,rect(w.w,w.h,w.depth,w.cb))}
@@ -937,6 +937,7 @@ function parseWidgets(src){
         if(k==='pos'||k==='size'){const p=v.split(',').map(Number);if(p.length!==2||p.some(Number.isNaN))throw new Error(k+' debe ser dos números separados por coma: '+k+'=10,20');if(k==='pos'){w.x=p[0];w.y=p[1]}else{w.w=p[0];w.h=p[1]}}
         else if(k==='color'){colorToBig(v);w.color=v.replace('#','')}
         else if(k==='sprite')w.sprite=unq(v);
+        else if(k==='flip'){const u=String(v).toUpperCase();const fv={H:1,V:2,HV:3,VH:3,'0':0,'1':1,'2':2,'3':3}[u];if(fv==null)throw new Error('flip: H (horizontal), V (vertical) o HV (ambos)');w.flip=fv}
         else if(k==='text')w.text=unq(v);
         else if(k==='font'){w.font=parseInt(v,10);if(Number.isNaN(w.font))throw new Error('font debe ser un número')}
         else if(k==='align'){if(!(v in ALIGN))throw new Error('align: left, center o right');w.align=ALIGN[v]}
@@ -971,6 +972,7 @@ function widgetsToText(roots,meta){roots=Array.isArray(roots)?roots:[roots];
     if(n.kind==='image'||n.kind==='button')if(n.sprite)a.push('sprite='+(/^[\w*.\-]+$/.test(n.sprite)?n.sprite:qq(n.sprite)));
     if(n.kind==='label'){a.push('text='+qq(n.text));a.push('font='+n.font);if(n.align!=null)a.push('align='+ALIGN_R[n.align]);if(n.extra7)a.push('extra7=1')}
     if(n.kind==='button'){if(n.c3Hex)a.push('c3='+n.c3Hex);if(n.c5Hex)a.push('c5='+n.c5Hex);if(n.c6Hex)a.push('c6='+n.c6Hex)}
+    if(n.kind==='image'&&n.flip)a.push('flip='+({1:'H',2:'V',3:'HV'})[n.flip]);
     if(n.rawhdr)a.push('raw='+[...n.rawhdr].map(b=>b.toString(16).padStart(2,'0')).join(''));
     lines.push('    '.repeat(ind)+a.join(' '));for(const k of n.kids)w(k,ind+1);
   };roots.forEach(r=>w(r,0));
@@ -988,7 +990,7 @@ function decodeNode(b){
   const pf=kind==='container'?fields(pp):fields(fields(pp).find(x=>x.f===1).pl);const rc={};for(const f of pf)rc[f.f]=f.pl;
   const size=readVec2(rc[9]);const w={kind,name,x:pos[0],y:pos[1],rot:rot||undefined,w:size[0],h:size[1],kids:[],color:kind==='container'?'FFFFFFFF':bigToColor(rc[6]).slice(1),id:h[1],depth:rc[3],keepDepth:true};
   if(kind!=='container'){const pay={};for(const f of fields(pp))pay[f.f]=f.pl;
-    if(kind==='image')w.sprite=unutf8(pay[2]);
+    if(kind==='image'){w.sprite=unutf8(pay[2]);if(pay[3])w.flip=Number(pay[3])}
     if(kind==='label'){w.text=unutf8(pay[2]);w.font=Number(pay[3]);w.align=pay[4]!=null?Number(pay[4]):null;w.extra7=pay[7]!=null}
     if(kind==='button'){w.sprite=unutf8(pay[2]);const hx=v=>BigInt(v).toString(16).toUpperCase();w.c3Hex=hx(pay[3]);w.c5Hex=hx(pay[5]);w.c6Hex=hx(pay[6]);w.c3=w.c3Hex;w.c5=w.c5Hex;w.c6=w.c6Hex}}
   // si la reconstrucción no es idéntica, conservar la cabecera original

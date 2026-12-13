@@ -159,3 +159,7 @@ Botón «🧩 Bloques (pantalla completa)» en las pestañas de Script (plantill
 - `js/iconos.js`: categorías de sprites predeterminados (Símbolo, Ícono, Objeto, Geométrico, Ícono pestaña, Formas naturales, **Armas** `Icon_HUD_<Arma>`, **Habilidades de personaje** `ui_icon_skill_<Personaje>`, variantes P/Z de símbolos). Aparecen en el selector de sprites como «(integrados)». Solo se incluyen nombres verificados en tus archivos; agrega los que falten en ese archivo.
 - **HUD sin script**: se puede importar/exportar un HUD que solo trae interfaz (sin enlace ni grafo). Casilla «HUD sin script» en la pestaña HUD.
 - **Importar plantilla** acepta `.zip` y `.bytes` crudos (los `<id>_1.bytes` de la tienda). Las plantillas de objetos (campo 15 = 1 o sin grafo) se detectan y se avisa que no se editan.
+
+## Voltear imagen y URL de sprites predeterminada
+- Imagen: atributo `flip=H` (horizontal), `flip=V` (vertical) o `flip=HV` (ambos). Se guarda en el campo 3 de la imagen (1/2/3), igual que el ejemplo HUD_Voltear. En el editor visual: botones «Contrarrestar (voltear)» ⇋ ⇅ en la propiedad de la imagen; la vista previa refleja la imagen.
+- URL predeterminada de sprites por nombre: `https://raw.githubusercontent.com/0xMe/ff-obb-pngs/refs/heads/main/SPRITES/{icon}.png` (se agrega al inicio de la lista; los usuarios con lista guardada la reciben una sola vez).
