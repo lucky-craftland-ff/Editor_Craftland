@@ -154,3 +154,8 @@ Botón «🧩 Bloques (pantalla completa)» en las pestañas de Script (plantill
 - Paneles VAR y FUNC con pestañas ACTUAL / GLOBAL, «CREAR VARIABLE» y «CREAR FUNCIÓN» (al crear una función aparece su bloque de llamada). Arrastra el rombo ◆ de una variable para obtener su bloque de uso. El botón «X=» de una variable temporal crea el bloque que cambia su valor.
 - Interfaz en español. Los nombres se traducen automáticamente (`js/es.js`); el script se sigue escribiendo en inglés. Corrige traducciones en `data/nombres-es.json`.
 - Si el script no tiene versión de cliente, al elegir «Script de cliente» se crea (en mapas se enlaza igual que el script base; prueba siempre con una copia del mapa).
+
+## Íconos integrados, HUD sin script e importar .bytes de la tienda
+- `js/iconos.js`: categorías de sprites predeterminados (Símbolo, Ícono, Objeto, Geométrico, Ícono pestaña, Formas naturales, **Armas** `Icon_HUD_<Arma>`, **Habilidades de personaje** `ui_icon_skill_<Personaje>`, variantes P/Z de símbolos). Aparecen en el selector de sprites como «(integrados)». Solo se incluyen nombres verificados en tus archivos; agrega los que falten en ese archivo.
+- **HUD sin script**: se puede importar/exportar un HUD que solo trae interfaz (sin enlace ni grafo). Casilla «HUD sin script» en la pestaña HUD.
+- **Importar plantilla** acepta `.zip` y `.bytes` crudos (los `<id>_1.bytes` de la tienda). Las plantillas de objetos (campo 15 = 1 o sin grafo) se detectan y se avisa que no se editan.

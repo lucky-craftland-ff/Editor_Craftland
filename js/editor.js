@@ -171,7 +171,7 @@
     return box;
   }
   // Fondo por categorías (los nombres de sprite integrados no tienen imagen pública; sólo se listan por nombre)
-  const CATS_BUILTIN = { 'Geométrico': ['T_34_M_WS_ICON_SQUARE'], 'Botones': ['UGC_Btn_02_Big_Normal'], 'Fondos / ranuras': SPRITES_ALL() };
+  const CATS_BUILTIN = Object.assign({ 'Botones': ['UGC_Btn_02_Big_Normal'], 'Fondos / ranuras': SPRITES_ALL() }, window.CTS_ICONOS || { 'Geométrico': ['T_34_M_WS_ICON_SQUARE'] });
   function SPRITES_ALL() { return ['FF_UI_incubator_itembg01', 'FF_UI_incubator_itembg02', 'FF_UI_incubator_itembg03', 'FF_UI_incubator_itemB_bg9', 'UI_GachaLimit_QualitySlotBg_06', 'UI_GachaLimit_QualitySlotBg_08', 'FF_UI_HackerStore_QualitySlotBg_06', 'FF_UI_HackerStore_QualitySlotBg_08']; }
   const CAT_ES = { 'Weapon Skins': 'Armas (skins)', 'Top': 'Ropa: arriba', 'Bottom': 'Ropa: abajo', 'Shoe': 'Ropa: zapatos', 'Head': 'Ropa: cabeza', 'Mask': 'Ropa: máscara', 'Characters': 'Personajes', 'Avatars': 'Avatares', 'Banners': 'Banners', 'Emote': 'Emotes', 'Bundles': 'Paquetes', 'Bundle Create': 'Paquetes (crear)', 'Loot Crates': 'Cajas', 'Exchange Tokens': 'Fichas / canje', 'Vouchers': 'Vales', 'Voice Packs': 'Voces', 'Bag Skins': 'Mochilas', 'Facepaint': 'Pintura facial', 'Skyboard': 'Skyboard', 'Gloo Walls': 'Muros de gel', 'Vehicle Skins': 'Vehículos', 'Parachute': 'Paracaídas', 'Pet Skin': 'Mascotas (skin)', 'Pets': 'Mascotas', 'Grenade Skin': 'Granadas', 'Fist Skins': 'Puños', 'Sticker': 'Stickers', 'Titles': 'Títulos', 'Music': 'Música', '': 'Sin categoría' };
 

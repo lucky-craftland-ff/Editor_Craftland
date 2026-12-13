@@ -1008,11 +1008,12 @@ function decodeTree(f12){
 const NEG1=Uint8Array.from([0x08,0x8f,0xd4,0xfe,0xff,0xff,0xff,0xff,0xff,0xff,0x01]),NEG2=Uint8Array.from([0x08,0x8e,0xd4,0xfe,0xff,0xff,0xff,0xff,0xff,0xff,0x01]);
 async function buildTemplateData(o){
   // o: {kind:'script'|'hud', guid,name,desc,cover(Uint8Array),graphTop(array),treeBytes,hudId,nxt,nblocks,nwidgets,graphId}
-  const graphBytes=CTS.serGraph(o.graphTop);const gz=await CTS.gzip(graphBytes);
-  const wrap=ld(5,concat([ld(1,gz),vi(2,5)]));
+  const noG=o.kind==='hud'&&o.noScript;const graphBytes=noG?null:CTS.serGraph(o.graphTop);const gz=noG?null:await CTS.gzip(graphBytes);
+  const wrap=noG?null:ld(5,concat([ld(1,gz),vi(2,5)]));
   if(o.kind==='script'){
     return concat([ld(1,utf8(o.guid)),ld(2,utf8(o.name)),ld(3,o.cover),wrap,ld(13,utf8(o.desc||'')),ld(14,vi(3,o.nblocks)),vi(15,3)]);
   }
+  if(o.noScript)return concat([ld(1,utf8(o.guid)),ld(2,utf8(o.name)),ld(3,o.cover),o.treeBytes,ld(14,vi(4,o.nwidgets)),vi(15,2)]); // HUD sin script: sin enlace ni gráfico
   const binding=concat([ld(1,utf8('HudID-'+o.hudId)),ld(2,utf8('CustomHud')),...(o.graphIds||[o.graphId]).map(g=>ld(3,utf8(g))),ld(4,concat([NEG1,ld(2,vi(5,o.hudId))])),ld(4,concat([NEG2,ld(2,vi(5,o.nxt))])),ld(9,Uint8Array.from([0x16,0x0a,0xa4,0x01]))]);
   return concat([ld(1,utf8(o.guid)),ld(2,utf8(o.name)),ld(3,o.cover),ld(4,binding),wrap,o.treeBytes,ld(14,vi(4,o.nwidgets)),vi(15,2)]);
 }
@@ -1023,19 +1024,25 @@ async function zipTemplate(kind,guid,templateData,cover){
   ents.push({name:root+guid+'/',dir:true},{name:root+guid+'/Cover.bytes',data:cover},{name:root+guid+'/TemplateData.bytes',data:templateData});
   return CTS.zipWrite(ents,true);
 }
+/* campo 15 de TemplateData: 1 = plantilla de objetos, 2 = HUD, 3 = script. Las de la tienda traen además f6 (URL de portada), f7 (ID de tienda), f8=1 */
+function readTemplateRaw(data,coverBytes){
+    const f={};for(const x of fields(data))f[x.f]=x;
+    if(!f[1])throw new Error('no parece un TemplateData');
+    const cov=coverBytes?{data:coverBytes}:null;
+    const g5=f[5]?fields(f[5].pl).find(x=>x.f===1):null;const gz=g5?g5.pl:null;
+    const kind=f[12]?'hud':((f[15]&&Number(f[15].pl)===1)||!gz?'object':'script');
+    return {kind,guid:unutf8(f[1].pl),name:f[2]?unutf8(f[2].pl):'',desc:f[13]?unutf8(f[13].pl):'',cover:cov?cov.data:(f[3]?f[3].pl:null),graphBytes:gz?CTS.gunzip(gz):null,noScript:!gz,f12:f[12]?f[12].pl:null,f4:f[4]?f[4].pl:null};
+}
 function readTemplates(zipBytes){
   const ents=CTS.zipRead(zipBytes);const out=[];
   for(const e of ents){
     if(!e.name.endsWith('TemplateData.bytes'))continue;
     const base=e.name.slice(0,-'TemplateData.bytes'.length);const cov=ents.find(x=>x.name===base+'Cover.bytes');
-    const f={};for(const x of fields(e.data))f[x.f]=x;
-    const kind=(f[4]&&f[12])?'hud':'script';
-    const gz=fields(f[5].pl).find(x=>x.f===1).pl;
-    out.push({kind,guid:unutf8(f[1].pl),name:f[2]?unutf8(f[2].pl):'',desc:f[13]?unutf8(f[13].pl):'',cover:cov?cov.data:f[3].pl,graphBytes:CTS.gunzip(gz),f12:f[12]?f[12].pl:null,f4:f[4]?f[4].pl:null});
+    out.push(readTemplateRaw(e.data,cov?cov.data:null));
   }
   return out;
 }
-Object.assign(CTS,{parseWidgets,widgetsToText,encodeTree,decodeTree,layout,buildTemplateData,zipTemplate,readTemplates,countTypeNames,colorToBig,bigToColor,KINDS});
+Object.assign(CTS,{readTemplateRaw,parseWidgets,widgetsToText,encodeTree,decodeTree,layout,buildTemplateData,zipTemplate,readTemplates,countTypeNames,colorToBig,bigToColor,KINDS});
 })(typeof window!=='undefined'?window:globalThis);
 
 /* ===== catálogo ampliado (block_script_feeding.bytes + tus mapas) ===== */

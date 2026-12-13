@@ -298,7 +298,9 @@ async function buildScript(){
   const zip=await CTS.zipTemplate('script',guid,td,cover);return{zip,errors:[],warnings:r.warnings,guid};
 }
 async function buildHud(){
-  const c=checkHud();if(c.errors.length||c.codeErrors.length||c.clientErrors.length)return{errors:[...c.errors,...c.codeErrors.map(e=>({...e,where:'script'})),...c.clientErrors.map(e=>({...e,where:'client'}))]};
+  const c=checkHud();if(S.hud.noScript){if(c.errors.length)return{errors:c.errors};const meta0=Object.assign({},c.pw.meta,{name:S.hud.name||c.pw.meta.name});meta0.nextId=S.hud.meta&&S.hud.meta.nextId;const enc0=CTS.encodeTree(c.pw.roots,meta0);const cover0=S.hud.cover||await defaultCover(S.hud.name,HUD_SIZE[0],HUD_SIZE[1],true);const guid0=CTS.uuid();
+    const td0=await CTS.buildTemplateData({kind:'hud',noScript:true,guid:guid0,name:S.hud.name,cover:cover0,treeBytes:enc0.bytes,nwidgets:enc0.flat.length});return{zip:await CTS.zipTemplate('hud',guid0,td0,cover0),errors:[],warnings:c.warnings,guid:guid0}}
+  if(c.errors.length||c.codeErrors.length||c.clientErrors.length)return{errors:[...c.errors,...c.codeErrors.map(e=>({...e,where:'script'})),...c.clientErrors.map(e=>({...e,where:'client'}))]};
   const meta=Object.assign({},c.pw.meta,{name:S.hud.name||c.pw.meta.name});meta.nextId=S.hud.meta&&S.hud.meta.nextId;
   const enc=CTS.encodeTree(c.pw.roots,meta);
   const gid='GR_'+CTS.uuid();
@@ -352,21 +354,28 @@ function fidelityWith(graph,cp){
 }
 async function importZip(file){
   const bytes=new Uint8Array(await file.arrayBuffer());let ts;
-  try{ts=CTS.readTemplates(bytes)}catch(e){toast('No se pudo leer el .zip: '+e.message,'err');return}
+  try{ts=(bytes[0]===0x50&&bytes[1]===0x4B)?CTS.readTemplates(bytes):[CTS.readTemplateRaw(bytes,null)]}catch(e){toast('No se pudo leer el archivo: '+e.message,'err');return}
   if(!ts.length){toast('El .zip no contiene plantillas (TemplateData.bytes)','err');return}
   let t=ts[0];
   if(ts.length>1){t=await pickTemplate(ts)||null;if(!t)return}
+  if(t.kind==='object'){toast('«'+(t.name||'plantilla')+'» es una plantilla de OBJETOS (bloques/mapa), no un HUD ni un script: el Taller no la edita','err');return}
   loadTemplate(t);
 }
 function pickTemplate(ts){
   return new Promise(res=>{
     const dlg=el('div',{class:'modal'},el('div',{class:'dlg'},el('h3',{},'Elige una plantilla ('+ts.length+')'),
-      el('div',{class:'pick'},ts.map(t=>el('button',{class:'row',onclick:()=>{dlg.remove();res(t)}},el('span',{class:'pill '+t.kind},t.kind==='hud'?'HUD':'Script'),el('b',{},t.name||'(sin nombre)'),el('small',{},t.guid.slice(0,8))))),
+      el('div',{class:'pick'},ts.map(t=>el('button',{class:'row',onclick:()=>{dlg.remove();res(t)}},el('span',{class:'pill '+t.kind},t.kind==='hud'?'HUD':t.kind==='object'?'Objetos':'Script'),el('b',{},t.name||'(sin nombre)'),el('small',{},t.guid.slice(0,8))))),
       el('div',{class:'btns'},el('button',{class:'ghost',onclick:()=>{dlg.remove();res(null)}},'Cancelar'))));
     document.body.append(dlg);
   });
 }
+function loadHudSinScript(t){
+  const decoded=CTS.decodeTree(t.f12);decoded.meta.name=t.name;CTS.layout(decoded.roots);
+  S.hud=Object.assign(S.hud,{name:t.name,widgets:CTS.widgetsToText(decoded.roots,decoded.meta),code:'# (sin script de HUD)\n',clientCode:'',cover:t.cover,meta:{nextId:decoded.meta.nextId},safe:null,noScript:true});S.useSafe=false;S.enc.hud=S.enc.hud||'l';S.tab='hud';
+  save();if(G.CTSRender)G.CTSRender();toast('HUD sin script importado: se exportará también sin script (puedes cambiarlo con la casilla «HUD sin script»)','ok');
+}
 function loadTemplate(t){
+  if(t.kind==='hud'&&!t.graphBytes)return loadHudSinScript(t);
   const top=CTS.parseGraph(t.graphBytes);
   const gk=top.find(([k])=>k==='graphs'||k==='graph')[1];const glist=gk[0]==='a'?gk[1]:[gk];
   const declOf=g=>{const d=g[1].find(([k])=>k==='declare');return d?Number(d[1][1]):0};
@@ -385,7 +394,7 @@ function loadTemplate(t){
     if(cdec.unknown)dec.unknown=[...dec.unknown,...cdec.unknown]}
   const coverBytes=t.cover;
   if(t.kind==='hud'){
-    S.hud=Object.assign(S.hud,{name:t.name,widgets:CTS.widgetsToText(decoded.roots,decoded.meta),code:dec.text,clientCode:cdec?cdec.text:'',cover:coverBytes,meta:{nextId:decoded.meta.nextId},safe:{graphTop:top,f12:t.f12,f4:t.f4,fid:fid.level}});S.enc.hud=enc;S.tab='hud';
+    S.hud=Object.assign(S.hud,{name:t.name,widgets:CTS.widgetsToText(decoded.roots,decoded.meta),code:dec.text,clientCode:cdec?cdec.text:'',cover:coverBytes,meta:{nextId:decoded.meta.nextId},noScript:false,safe:{graphTop:top,f12:t.f12,f4:t.f4,fid:fid.level}});S.enc.hud=enc;S.tab='hud';
   }else{
     S.script=Object.assign(S.script,{name:t.name,desc:t.desc,code:dec.text,cover:coverBytes,safe:{graphTop:top,fid:fid.level}});S.enc.script=enc;S.tab='script';
   }
@@ -656,16 +665,17 @@ function viewHud(){
     el('button',{class:'ghost',onclick:()=>{const c=check();toast(c.errors.length+c.codeErrors.length+c.clientErrors.length?'Hay errores':'Todo correcto','ok')}},'Validar'));
   const cliNote=S.sub==='client'?el('div',{class:'banner warn'},'Script Cliente: se exporta como un segundo script (declare 12) dentro del mismo HUD. Para que los bloques «Cliente» funcionen, el HUD debe crearse desde el apartado «Script Cliente» del juego (importa esta plantilla desde ahí). Se inicia con un botón: la Fn recibe al dueño como parámetro y se llama desde «on press». «Obtener propietario» y «Bucle de cada elemento» no existen en Cliente, y el Script del Bloque queda inutilizable.'):null;
   const safeRow=S.safe&&S.safe.fid!=='exact'?el('label',{class:'safe'},el('input',{type:'checkbox',checked:!!S.useSafe,onchange:e=>{S.useSafe=e.target.checked;save()}}),' Modo seguro: exportar el script original sin recompilar (la interfaz sí se reconstruye)'):null;
+  const noRow=el('label',{class:'safe'},el('input',{type:'checkbox',checked:!!S.noScript,onchange:e=>{S.noScript=e.target.checked;save();render()}}),' HUD sin script: exportar solo la interfaz (sin script ni enlace). Útil para HUDs que no llevan lógica; el juego los importa igual.');
   const gen=el('button',{class:'primary big',onclick:async()=>{
     if(busy)return;busy=true;try{
       let r;
-      if(S.useSafe&&S.safe){const c=A.checkHud();if(c.errors.length){check();toast('Corrige los errores de la interfaz','err');return}
+      if(S.useSafe&&S.safe&&!S.noScript){const c=A.checkHud();if(c.errors.length){check();toast('Corrige los errores de la interfaz','err');return}
         const meta2=Object.assign({},c.pw.meta,{name:S.name});meta2.nextId=S.meta&&S.meta.nextId;const enc=CTS.encodeTree(c.pw.roots,meta2);const gt=S.safe.graphTop;const gids=gt.find(([k])=>k==='graphs')[1][1].map(g=>g[1].find(([k])=>k==='id')[1][1]);const gid=gids[gids.length-1];const guid=CTS.uuid();const cover=S.cover||await A.defaultCover(S.name,...A.HUD_SIZE,true);
         const td=await CTS.buildTemplateData({kind:'hud',guid,name:S.name,cover,graphTop:gt,treeBytes:enc.bytes,hudId:meta2.hudId||2,nxt:enc.nxt,nwidgets:enc.flat.length,graphId:gid,graphIds:gids});r={zip:await CTS.zipTemplate('hud',guid,td,cover),errors:[],warnings:[]}}
       else r=await A.buildHud();
       if(r.errors.length){check();toast('Corrige '+r.errors.length+' error(es) antes de generar','err');return}
       download(safeName(S.name)+'.zip',r.zip,'application/zip');toast('«'+safeName(S.name)+'.zip» generado','ok')}catch(e){toast('Error: '+e.message,'err')}finally{busy=false}}},'Generar plantilla HUD .zip');
-  const left=el('div',{class:'card'},bar,cliNote,safeRow,edHolder,prob,gen);
+  const left=el('div',{class:'card'},bar,cliNote,noRow,safeRow,edHolder,prob,gen);
   const right=el('div',{class:'card prev'},el('h4',{},'Vista previa (aproximada)'),canvas,el('small',{class:'muted'},'Los botones se dibujan con borde punteado. Los iconos (sprites) del juego se muestran como rectángulos de color.'));
   root.append(meta,el('div',{class:'two'},left,right));
   setTimeout(check,0);edHolder.addEventListener('input',()=>{clearTimeout(check.t);check.t=setTimeout(check,300)});
