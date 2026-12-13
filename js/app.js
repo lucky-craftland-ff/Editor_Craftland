@@ -1,4 +1,5 @@
 /* ===== mapas de Craftland: lectura, edición de scripts/HUDs y guardado ===== */
+try{const r=parseInt(localStorage.getItem('cts_rows'),10);if(r>0&&window.CTS&&CTS.LAYOUT)CTS.LAYOUT.rows=r}catch(e){}
 (function(G){
 const CTS=G.CTS;const {fields,ld,vi,concat,unutf8,gzip,gunzip,parseGraph,serGraph,zipRead,zipWrite}=CTS;
 const D=v=>{const o={};for(const[k,e]of v[1])o[k]=e;return o};

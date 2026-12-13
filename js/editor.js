@@ -89,6 +89,9 @@
 .cte .spk .top button.tg.on{background:#f5a623;color:#111}
 .cte .row .dh{width:2em;height:100%;display:flex;align-items:center;justify-content:center;touch-action:none;opacity:.6;flex:none}
 .cte .marq{position:absolute;border:1.5px dashed #f5a623;background:rgba(245,166,35,.15);pointer-events:none;z-index:6;display:none}
+.cte #prop button,.cte #prop input,.cte #prop select{text-align:center;text-align-last:center}
+.cte #prop label{font-size:1em;line-height:1.25}
+.cte #prop .blk button{display:inline-flex;align-items:center;justify-content:center}
 .cte .gridf{display:grid;grid-template-columns:1fr 1fr;gap:.4em;align-items:center}
 .cte .gridf input{width:100%;min-width:0}
 .cte .spk .grid button img{width:100%;height:100%;max-height:100%;object-fit:contain}
@@ -486,6 +489,10 @@
       L.forEach(n => { n.x = Math.round(n.x * 100) / 100; n.y = Math.round(n.y * 100) / 100; n.w = Math.round(n.w); n.h = Math.round(n.h); touched(n); styleNode(n, divOf.get(n)); });
       refreshCoords(); commit(); drawProp();
     }
+    const msCfg = { cols: 0, gx: 10, gy: 10, pct: 100, wp: true };
+    function selBox(L) { const l = Math.min(...L.map(n => n.x - n.w / 2)), r = Math.max(...L.map(n => n.x + n.w / 2)), t = Math.max(...L.map(n => n.y + n.h / 2)), b = Math.min(...L.map(n => n.y - n.h / 2)); return { l, r, t, b, w: r - l, h: t - b, cx: (l + r) / 2, cy: (t + b) / 2 }; }
+    function moveSelTo(L, x, y) { const bb = selBox(L); const dx = x == null ? 0 : x - bb.cx, dy = y == null ? 0 : y - bb.cy; L.forEach(n => { n.x = Math.round((n.x + dx) * 100) / 100; n.y = Math.round((n.y + dy) * 100) / 100; touched(n); styleNode(n, divOf.get(n)); }); refreshCoords(); commit(); drawProp(); }
+    function sizeSelTo(L, w, h) { const bb = selBox(L); const fx = w == null || !bb.w ? 1 : Math.max(.01, w / bb.w), fy = h == null || !bb.h ? 1 : Math.max(.01, h / bb.h); L.forEach(n => { n.x = Math.round((bb.cx + (n.x - bb.cx) * fx) * 100) / 100; n.y = Math.round((bb.cy + (n.y - bb.cy) * fy) * 100) / 100; n.w = Math.max(1, Math.round(n.w * fx)); n.h = Math.max(1, Math.round(n.h * fy)); touched(n); styleNode(n, divOf.get(n)); }); refreshCoords(); commit(); drawProp(); }
     function gridSel(cols, gx, gy) {
       const L = topOnly(); if (L.length < 2) return; cols = Math.max(1, cols);
       const S = L.slice().sort((a, b) => (Math.abs(b.y - a.y) > Math.min(a.h, b.h) / 2) ? b.y - a.y : a.x - b.x);
@@ -517,6 +524,18 @@
       const list = siblings(n); if (list === roots && roots.length === 1) { alert('No puedes borrar el widget raíz.'); return; }
       const i = list.indexOf(n); list.splice(i, 1); sel = null; resetOrder(); commit(true); full();
     }
+    const MAX_HIJOS = 200;
+    function moveMany(list, tgt, mode) {
+      const L = list.filter(n => { let c = tgt; while (c) { if (c === n) return false; c = parent(c); } return true; });
+      const dest = mode === 'in' ? tgt : parent(tgt); const cur = dest ? dest.kids : roots;
+      const incoming = L.filter(n => !cur.includes(n)).length;
+      if (dest && cur.length + incoming > MAX_HIJOS) { alert('«' + dest.name + '» pasaría el límite de ' + MAX_HIJOS + ' hijos (tiene ' + cur.length + ', agregarías ' + incoming + ').'); drawHier(); return; }
+      const order = flat().map(x => x.n).filter(n => L.includes(n));
+      order.forEach(n => siblings(n).splice(siblings(n).indexOf(n), 1));
+      if (mode === 'in') { tgt.kids.push(...order); collapsed.delete(tgt); }
+      else { const l = siblings(tgt); l.splice(l.indexOf(tgt) + (mode === 'after' ? 1 : 0), 0, ...order); }
+      resetOrder(); commit(true); full();
+    }
     function moveNode(n, tgt, mode) { // mode: before | after | in
       let c = tgt; while (c) { if (c === n) return; c = parent(c); }
       siblings(n).splice(siblings(n).indexOf(n), 1);
@@ -534,7 +553,7 @@
     function drawHier() {
       const keepTop = hier.querySelector('.pb') ? hier.querySelector('.pb').scrollTop : 0;
       hier.textContent = ''; hier.classList.toggle('col', hierCol);
-      hier.append(panelHead('Hierarchy', hier, () => hierCol, v => hierCol = v), mk('div', { class: 'hint' }, 'Mantén pulsado y arrastra para cambiar la capa'));
+      hier.append(panelHead('Hierarchy', hier, () => hierCol, v => hierCol = v), mk('div', { class: 'hint' }, 'Arrastra ⠿ (o mantén pulsado) para cambiar la capa. Con varios seleccionados, arrástralos juntos para hacerlos hijos.'));
       const pb = mk('div', { class: 'pb' }); hier.append(pb);
       flat().forEach(({ n, d }) => {
         const row = mk('div', { class: 'row' + (ms.has(n) ? ' on' : ''), style: `padding-left:${.5 + d * 1.6}em` });
@@ -563,7 +582,7 @@
       };
       const end = e => {
         if (e.pointerId !== pid) return; clearTimeout(t); cleanup();
-        if (drag) { clear(); if (tgt && tgt !== n) moveNode(n, tgt, mode); else drawHier(); } else if (Math.abs(e.clientY - sx) < 8) { if (multi || e.shiftKey || e.ctrlKey || e.metaKey) toggleSel(n); else select(n); }
+        if (drag) { clear(); const grp = ms.size > 1 && ms.has(n) ? topOnly() : null; if (tgt && grp && !grp.includes(tgt)) moveMany(grp, tgt, mode); else if (tgt && tgt !== n && !grp) { const dest = mode === 'in' ? tgt : parent(tgt); if (dest && dest !== parent(n) && dest.kids.length + 1 > MAX_HIJOS) { alert('«' + dest.name + '» ya tiene el máximo de ' + MAX_HIJOS + ' hijos.'); drawHier(); } else moveNode(n, tgt, mode); } else drawHier(); } else if (Math.abs(e.clientY - sx) < 8) { if (multi || e.shiftKey || e.ctrlKey || e.metaKey) toggleSel(n); else select(n); }
       };
       function cleanup() { rowDrag = false; removeEventListener('pointermove', mv); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); }
       addEventListener('pointermove', mv, { passive: false }); addEventListener('pointerup', end); addEventListener('pointercancel', end);
@@ -586,12 +605,16 @@
         const g = (t, k, tt) => mk('button', { title: tt, onclick: () => alignSel(k) }, t);
         pb.append(mk('div', { class: 'blk' }, mk('div', {}, 'Alinear'), mk('div', { class: 'alg' }, g('⇤', 'l', 'Izquierda'), g('↔', 'ch', 'Centro horizontal'), g('⇥', 'r', 'Derecha'), g('⤒', 't', 'Arriba'), g('↕', 'cv', 'Centro vertical'), g('⤓', 'b', 'Abajo'))));
         pb.append(mk('div', { class: 'blk' }, mk('div', {}, 'Distribuir / igualar (usa el widget resaltado de referencia)'), mk('div', { class: 'alg' }, g('⇹ H', 'dh', 'Distribuir horizontal (3+)'), g('⇳ V', 'dv', 'Distribuir vertical (3+)'), g('= W', 'sw', 'Mismo ancho'), g('= H', 'sh', 'Mismo alto'))));
-        { const L0 = topOnly(); const cols = mk('input', { type: 'number', min: 1, value: Math.min(4, L0.length) }), rows = mk('input', { type: 'number', min: 1, value: Math.ceil(L0.length / Math.min(4, L0.length)) }), gx = mk('input', { type: 'number', value: 10 }), gy = mk('input', { type: 'number', value: 10 });
-          cols.addEventListener('input', () => { const c = Math.max(1, parseInt(cols.value) || 1); rows.value = Math.ceil(L0.length / c); }); rows.addEventListener('input', () => { const r = Math.max(1, parseInt(rows.value) || 1); cols.value = Math.ceil(L0.length / r); });
+        { const L0 = topOnly(); const C = msCfg; if (!C.cols) C.cols = Math.min(4, L0.length);
+          const bb = selBox(L0); const fld = (lab, v, f) => { const i = mk('input', { type: 'number', value: Math.round(v * 100) / 100 }); i.addEventListener('change', () => f(parseFloat(i.value) || 0)); return [mk('span', {}, lab), i]; };
+          pb.append(mk('div', { class: 'blk' }, mk('div', {}, 'Coordenadas de la selección (cada widget conserva su posición relativa)'), mk('div', { class: 'gridf' }, ...fld('X', bb.cx, v => moveSelTo(L0, v, null)), ...fld('Y', bb.cy, v => moveSelTo(L0, null, v)), ...fld('W', bb.w, v => sizeSelTo(L0, v, null)), ...fld('H', bb.h, v => sizeSelTo(L0, null, v)))));
+          const cols = mk('input', { type: 'number', min: 1, value: C.cols }), rows = mk('input', { type: 'number', min: 1, value: Math.ceil(L0.length / C.cols) }), gx = mk('input', { type: 'number', value: C.gx }), gy = mk('input', { type: 'number', value: C.gy });
+          gx.addEventListener('input', () => C.gx = parseFloat(gx.value) || 0); gy.addEventListener('input', () => C.gy = parseFloat(gy.value) || 0);
+          cols.addEventListener('input', () => { const c = Math.max(1, parseInt(cols.value) || 1); C.cols = c; rows.value = Math.ceil(L0.length / c); }); rows.addEventListener('input', () => { const r = Math.max(1, parseInt(rows.value) || 1); C.cols = Math.ceil(L0.length / r); cols.value = C.cols; });
           pb.append(mk('div', { class: 'blk' }, mk('div', {}, 'Ordenar en cuadrícula (como en una hoja de cálculo)'), mk('div', { class: 'gridf' }, mk('span', {}, 'Columnas'), cols, mk('span', {}, 'Filas'), rows, mk('span', {}, 'Separación X'), gx, mk('span', {}, 'Separación Y'), gy),
             mk('button', { style: 'width:100%;margin-top:.4em;padding:.5em;background:#f5a623;color:#111;border:0;font-weight:700', onclick: () => gridSel(parseInt(cols.value) || 1, parseFloat(gx.value) || 0, parseFloat(gy.value) || 0) }, 'Ordenar')));
-          const pc = mk('input', { type: 'number', value: 100, step: 5 }), wp = mk('input', { type: 'checkbox', checked: true });
-          pb.append(mk('div', { class: 'blk' }, mk('div', {}, 'Escalar todos (%)'), mk('div', { class: 'gridf' }, mk('span', {}, 'Escala %'), pc), mk('label', { style: 'display:flex;gap:.4em;align-items:center;margin:.3em 0' }, wp, 'Mover también las posiciones'),
+          const pc = mk('input', { type: 'number', value: msCfg.pct, step: 5 }), wp = mk('input', { type: 'checkbox', checked: msCfg.wp }); pc.addEventListener('input', () => msCfg.pct = parseFloat(pc.value) || 100); wp.addEventListener('change', () => msCfg.wp = wp.checked);
+          pb.append(mk('div', { class: 'blk' }, mk('div', {}, 'Escalar todos (%)'), mk('div', { class: 'gridf' }, mk('span', {}, 'Escala %'), pc), mk('label', { style: 'display:flex;gap:.5em;align-items:center;margin:.4em 0;font-size:1em;line-height:1.2;cursor:pointer' }, wp, mk('span', { style: 'font-size:1em' }, 'Mover también las posiciones')),
             mk('div', { class: 'alg' }, mk('button', { onclick: () => scaleSel((parseFloat(pc.value) || 100) / 100, wp.checked) }, 'Aplicar'), mk('button', { onclick: () => scaleSel(1.1, wp.checked) }, '+10%'), mk('button', { onclick: () => scaleSel(1 / 1.1, wp.checked) }, '−10%'))));
         }
         pb.append(mk('div', { class: 'blk' }, mk('button', { style: 'width:100%;padding:.5em;background:#8b2020;border:0', onclick: () => delMany(topOnly()) }, '🗑 Borrar selección')));

@@ -581,7 +581,9 @@ function compileProgram(items,opts){
   }
   // ---------- pasada 2: nodos de nivel superior
   const contents=[];let nf=0,ne=0;
-  const posf=(col)=>[['positionX',Fl(col==='fn'?-1400:300)],['positionY',Fl((col==='fn'?nf++:ne++)*700)]];
+  const LY=Object.assign({rows:6,colW:1800,rowH:700,fnX:-1400,evX:300},CTS.LAYOUT||{});
+  // Las Fn van en columnas hacia la izquierda y los eventos hacia la derecha; cada columna tiene LY.rows filas (el editor de Craftland tiene una cuadrícula limitada)
+  const posf=(col)=>{const i=col==='fn'?nf++:ne++,c=Math.floor(i/LY.rows),r=i%LY.rows;return [['positionX',Fl(col==='fn'?LY.fnX-c*LY.colW:LY.evX+c*LY.colW)],['positionY',Fl(r*LY.rowH)]]};
   function top(nodeObj,col){return O(...posf(col),...nodeObj[1])}
   for(const it of items){
     try{
@@ -631,6 +633,7 @@ function compileProgram(items,opts){
   if(!contents.length&&!E.length)warn(1,'La plantilla está vacía: agrega al menos una Fn o un evento');
   return{contents,gdefs,errors:E,warnings:W,fns,gvars};
 }
+CTS.LAYOUT=CTS.LAYOUT||{rows:6,colW:1800,rowH:700};
 Object.assign(CTS,{compileProgram,newId,uuid,blockDef,allBlockNames,suggest,node,val,S,I,B,Fl,L,O,A});
 })(typeof window!=='undefined'?window:globalThis);
 

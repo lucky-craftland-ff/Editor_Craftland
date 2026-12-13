@@ -65,7 +65,7 @@
 .cbe .tb{position:absolute;z-index:9;display:flex;gap:.3em;background:#0d0f14;padding:.25em;border-radius:.4em;transform:translate(0,-115%)}
 .cbe .tb button{background:#2d3340;border:0;width:2.4em;height:2.4em;font-size:1.2em;border-radius:.3em}
 /* panel izquierdo */
-.cbe .pal{position:absolute;left:0;top:0;bottom:0;width:36%;min-width:260px;max-width:460px;background:#0e0e14;display:flex;flex-direction:column;z-index:6;box-shadow:4px 0 14px rgba(0,0,0,.5)}
+.cbe .pal{position:absolute;left:.9em;top:0;bottom:0;width:36%;min-width:260px;max-width:460px;background:#0e0e14;display:flex;flex-direction:column;z-index:6;box-shadow:4px 0 14px rgba(0,0,0,.5)}
 .cbe .pal.mini{width:8.6em;min-width:0}
 .cbe .pal .top{display:flex;align-items:center;gap:.5em;padding:.6em .8em;background:#17171f;height:4em;flex:none}
 .cbe .pal.mini .top{padding:.6em}
@@ -92,15 +92,15 @@
 .cbe .dd .it{display:flex;align-items:center;gap:.9em;padding:.8em 1em;font-size:1.3em;background:#1f1f27;margin:.2em;cursor:pointer;text-transform:none}
 .cbe .dd .it.on{background:#f5b400;color:#111}
 .cbe .dd .it .n{margin-left:auto}
-.cbe .xb{position:absolute;right:0;top:0;width:4.4em;height:2.3em;background:rgba(10,10,15,.85);border:0;font-size:2em;z-index:8;line-height:1;padding:0}
-.cbe .rr{position:absolute;right:.7em;top:50%;transform:translateY(-44%);max-height:78%;overflow:auto;width:5.4em;background:#16161e;display:flex;flex-direction:column;align-items:center;padding:.5em 0;z-index:7;border-radius:.2em}
+.cbe .xb{position:absolute;right:0;top:0;width:4.4em;height:2.3em;background:rgba(10,10,15,.85);border:0;font-size:2em;z-index:8;line-height:1;padding:0 0 0 1.4em}
+.cbe .rr{position:absolute;right:.7em;top:5.6em;bottom:11.5em;justify-content:center;overflow:auto;width:5.4em;background:#16161e;display:flex;flex-direction:column;align-items:center;padding:.5em 0;z-index:7;border-radius:.2em}
 .cbe .rr button{background:none;border:0;display:flex;flex-direction:column;align-items:center;font-size:1.1em;padding:.6em 0;width:100%}
 .cbe .rr button b{font-size:2em;line-height:1.1;font-weight:400}
 .cbe .rr button:disabled{opacity:.3}
 .cbe .rr hr{width:70%;border:0;border-top:1px solid #333;margin:.2em 0}
 .cbe .dbg{position:absolute;right:.7em;bottom:.7em;background:none;border:0;display:flex;flex-direction:column;align-items:center;font-size:1.3em;z-index:7}
 .cbe .dbg b{font-size:2.6em;font-weight:400;line-height:1}
-.cbe .zm{position:absolute;right:7em;bottom:.8em;display:flex;gap:.3em;z-index:7}
+.cbe .zm{position:absolute;right:11.4em;bottom:.8em;display:flex;gap:.3em;z-index:7}
 .cbe .zm button{width:2.4em;height:2.4em;background:rgba(20,20,30,.85);border:0;font-size:1.3em}
 .cbe .modal{position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:30;display:flex;align-items:center;justify-content:center}
 .cbe .modal .box{background:#17171f;border:1px solid #3d4455;width:min(80%,48em);max-height:80%;display:flex;flex-direction:column}
@@ -118,7 +118,8 @@
 .cbe .mn .t{padding:.4em 1em;font-size:1em;opacity:.6;background:#0e0e14}
 .cbe .rot{position:absolute;inset:0;z-index:50;background:rgba(10,10,20,.96);display:none;align-items:center;justify-content:center;text-align:center;font-size:1.6em;padding:2em}
 .cbe.portrait .rot{display:flex}
-.cbe .eb,.cbe .eb *,.cbe .bh,.cbe .bh *{touch-action:none}
+.cbe .cv .eb,.cbe .cv .eb *,.cbe .cv .bh,.cbe .cv .bh *{touch-action:none}
+.cbe .pal .sb,.cbe .pal .sb *,.cbe .pal .eb,.cbe .pal .eb *{touch-action:pan-y}
 .cbe .bin{position:absolute;left:50%;bottom:.9em;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;justify-content:center;gap:.1em;width:6.5em;height:5.6em;background:rgba(20,20,28,.92);border:2px dashed #888;border-radius:.6em;z-index:12;font-size:1.1em;pointer-events:none}
 .cbe .bin b{font-size:2em;font-weight:400;line-height:1}
 .cbe.dragx .bin{display:flex}
@@ -133,9 +134,9 @@
 .cbe .pk .lst .it:hover,.cbe .pk .lst .it.on{background:#2d3340}
 .cbe .pk input.q{width:100%;background:#08080c;border:1px solid #333;padding:.5em .7em;font-size:1.1em}
 .cbe .pk .crumb{display:flex;gap:.5em;align-items:center;margin-bottom:.4em;opacity:.85}
-.cbe.mob .rail{width:6em}.cbe.mob .pal.mini{width:6em}
-.cbe.mob .rail button{font-size:.92em;padding:.25em 0 .35em}
-.cbe.mob .rail button i{width:2.3em;height:2.3em;font-size:1.1em}
+.cbe.mob .rail{width:7.2em}.cbe.mob .pal.mini{width:7.2em}
+.cbe.mob .rail button{font-size:1.05em;padding:.3em 0 .45em}
+.cbe.mob .rail button i{width:2.8em;height:2.8em;font-size:1.25em}
 .cbe.mob .pal .top{height:3em;padding:.4em .6em}
 .cbe.mob .pal .sr,.cbe.mob .pal .pin{font-size:1.4em}
 .cbe.mob .grp{font-size:1.1em;padding:.4em .6em}
@@ -658,12 +659,12 @@
     function blockDown(ev, kind, info) {
       if (ev.button > 0) return; const isTouch = ev.pointerType === 'touch' || ev.pointerType === 'pen';
       if (ev.target.closest && (ev.target.closest('button,.slot.empty') || (!isTouch && ev.target.closest('input,select,textarea')))) return;
-      ev.stopPropagation(); const sx = ev.clientX, sy = ev.clientY, el = ev.currentTarget; let started = false;
+      ev.stopPropagation(); const sx = ev.clientX, sy = ev.clientY, el = ev.currentTarget; let started = false, maxD = 0;
       const mv = e => {
-        if (!started) { const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.hypot(dx, dy) > (isTouch ? 4 : 7) && !(kind === 'new' && isTouch && Math.abs(dy) > Math.abs(dx) * 1.2)) { started = true; try { document.activeElement && document.activeElement.blur && document.activeElement.blur(); } catch (er) { } begin(e); } return; }
+        if (!started) { const dx = e.clientX - sx, dy = e.clientY - sy; maxD = Math.max(maxD, Math.hypot(dx, dy)); if (Math.hypot(dx, dy) > (isTouch ? 4 : 7) && !(kind === 'new' && isTouch && !(Math.abs(dx) > 10 && Math.abs(dy) < Math.abs(dx) * .7))) { started = true; try { document.activeElement && document.activeElement.blur && document.activeElement.blur(); } catch (er) { } begin(e); } return; }
         e.preventDefault(); moveDrag(e);
       };
-      const up = e => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); if (started) endDrag(e, e.type === 'pointercancel'); else if (kind === 'new') tapNew(info.item); else selectNode(kind === 'expr' ? info.ref.o[info.ref.k] : info.node); };
+      const up = e => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); if (started) endDrag(e, e.type === 'pointercancel'); else if (e.type === 'pointercancel' || maxD > 10) return; else if (kind === 'new') tapNew(info.item); else selectNode(kind === 'expr' ? info.ref.o[info.ref.k] : info.node); };
       addEventListener('pointermove', mv, { passive: false }); addEventListener('pointerup', up); addEventListener('pointercancel', up);
       function begin(e) {
         const r = el.getBoundingClientRect(); let offX = sx - r.left, offY = sy - r.top, nodes, origin = null, type;

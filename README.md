@@ -180,3 +180,8 @@ Botón «🧩 Bloques (pantalla completa)» en las pestañas de Script (plantill
 - Jerarquía (panel izquierdo): asa ⠿ para arrastrar al instante; la pulsación larga ya no se cancela al mover el dedo.
 - Selector de sprites: las categorías integradas ahora muestran miniatura (URL `{icon}`), y hay selección múltiple (☑) para agregar varios como imágenes o botones; botón 🖼＋ en la barra.
 - Selección múltiple: seleccionar arrastrando un recuadro (con ☑ activado, Shift, o mantener pulsado un espacio vacío), ordenar en cuadrícula (columnas × filas) y escalar todos (%).
+
+## Ronda 3
+- Bloques: panel derecho entre la X y Depurar sin solaparse (con scroll si no cabe); zoom separado de Depurar; X más a la derecha; paleta separada del borde y botones más grandes en móvil; el scroll vertical del panel de bloques ya no suelta un bloque (solo un toque corto lo agrega).
+- HUD multi-selección: los valores (columnas, separación, escala, «mover posiciones») se conservan; sección «Coordenadas de la selección» (X, Y, W, H del conjunto; cada widget conserva su posición relativa); en la jerarquía puedes arrastrar toda la selección para hacerla hija de otra entidad (límite `MAX_HIJOS = 200` en `js/editor.js`).
+- Guardado: los scripts de un grafo se reparten en columnas (Fn hacia la izquierda, eventos hacia la derecha, 6 filas por columna, 1800 de ancho). Ajustable: `CTS.LAYOUT = {rows, colW, rowH}` o `localStorage.cts_rows`.
