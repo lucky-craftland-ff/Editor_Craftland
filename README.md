@@ -163,3 +163,20 @@ Botón «🧩 Bloques (pantalla completa)» en las pestañas de Script (plantill
 ## Voltear imagen y URL de sprites predeterminada
 - Imagen: atributo `flip=H` (horizontal), `flip=V` (vertical) o `flip=HV` (ambos). Se guarda en el campo 3 de la imagen (1/2/3), igual que el ejemplo HUD_Voltear. En el editor visual: botones «Contrarrestar (voltear)» ⇋ ⇅ en la propiedad de la imagen; la vista previa refleja la imagen.
 - URL predeterminada de sprites por nombre: `https://raw.githubusercontent.com/0xMe/ff-obb-pngs/refs/heads/main/SPRITES/{icon}.png` (se agrega al inicio de la lista; los usuarios con lista guardada la reciben una sola vez).
+
+## Cambios (editor de bloques y editor de HUD, ronda móvil)
+**Bloques**
+- Táctil: se arrastra desde cualquier parte del bloque (también sobre sus campos); umbral de 4 px; los bloques no hacen scroll del lienzo.
+- Fn con retorno: al sacar instrucciones del cuerpo, el «Regresar [Resultado]» se queda en la Fn.
+- Mantener presionado (móvil) / clic derecho (PC) en un espacio vacío: menú *Borrar todo*, *Ordenar bloques*, *Restaurar todos* y *Abrir papelera*.
+- Papelera: al arrastrar un bloque aparece una papelera abajo al centro; también guarda lo que borras con la barra del bloque o arrastrando a la paleta. Botón «Papelera» en el panel derecho: Restaurar todos, Vaciar papelera y restaurar/quitar uno por uno.
+- Soltar un valor sobre una ranura ocupada lo reemplaza (el valor anterior queda suelto en el lienzo).
+- `+= −= ×= ÷=` solo para variables Entero/Flotante (también se infiere del valor inicial de «Variable temporal»).
+- Funciones: con retorno solo generan bloque de ranura; sin retorno solo bloque de instrucción.
+- Buscador 🔎 de entidades y propiedades en «Establecer/Obtener propiedad»: lista en español con el nombre real debajo.
+- Paneles más pequeños en móvil, botón de salir menos alto, panel Deshacer/Rehacer centrado.
+
+**HUD**
+- Jerarquía (panel izquierdo): asa ⠿ para arrastrar al instante; la pulsación larga ya no se cancela al mover el dedo.
+- Selector de sprites: las categorías integradas ahora muestran miniatura (URL `{icon}`), y hay selección múltiple (☑) para agregar varios como imágenes o botones; botón 🖼＋ en la barra.
+- Selección múltiple: seleccionar arrastrando un recuadro (con ☑ activado, Shift, o mantener pulsado un espacio vacío), ordenar en cuadrícula (columnas × filas) y escalar todos (%).

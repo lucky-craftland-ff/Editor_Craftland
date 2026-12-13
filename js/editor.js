@@ -84,6 +84,13 @@
 .cte .spk .grid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(5.4em,1fr));gap:.4em;padding:.6em;align-content:start;grid-auto-rows:6.2em}
 .cte .spk .grid button{height:100%;min-height:0;background:#1c1f29;border:2px solid transparent;padding:.15em;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;font-size:.7em;word-break:break-all;color:#9aa}
 .cte .spk .grid button.on{border-color:#f5a623}
+.cte .spk .grid button.mk::after{content:attr(data-n);position:absolute;right:2px;top:2px;background:#f5a623;color:#111;border-radius:50%;min-width:1.5em;height:1.5em;line-height:1.5em;text-align:center;font-size:.9em;font-weight:700}
+.cte .spk .grid button .cap{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.6);color:#cfd3dd;font-size:.8em;line-height:1.1;padding:1px 2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;pointer-events:none}
+.cte .spk .top button.tg.on{background:#f5a623;color:#111}
+.cte .row .dh{width:2em;height:100%;display:flex;align-items:center;justify-content:center;touch-action:none;opacity:.6;flex:none}
+.cte .marq{position:absolute;border:1.5px dashed #f5a623;background:rgba(245,166,35,.15);pointer-events:none;z-index:6;display:none}
+.cte .gridf{display:grid;grid-template-columns:1fr 1fr;gap:.4em;align-items:center}
+.cte .gridf input{width:100%;min-width:0}
 .cte .spk .grid button img{width:100%;height:100%;max-height:100%;object-fit:contain}
 .cte .spk .bot{display:flex;align-items:center;gap:.6em;padding:.5em .8em;background:#222633}
 .cte .spk .bot .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -181,27 +188,32 @@
   function pushRec(sp) { if (!sp || sp === SQUARE) return; lsSet('cte_rec', JSON.stringify([sp, ...recs().filter(x => x !== sp)].slice(0, 80))); }
   function toggleFav(sp) { const f = favs(); const i = f.indexOf(sp); if (i >= 0) f.splice(i, 1); else f.unshift(sp); lsSet('cte_fav', JSON.stringify(f)); return i < 0; }
 
-  function pickSprite(host, current, onPick) {
+  function pickSprite(host, current, onPick, onMulti) {
     const wrap = mk('div', { class: 'spkw', onclick: ev => { if (ev.target === wrap) wrap.remove(); } }); const dlg = mk('div', { class: 'spk' }); wrap.append(dlg); host.append(wrap);
     const sel = mk('select', {}), q = mk('input', { type: 'text', placeholder: 'Buscar nombre o ID…' });
     const grid = mk('div', { class: 'grid' }), nm = mk('div', { class: 'nm' }, current || '—');
     const cfg = mk('div', { class: 'cfg' }, mk('div', {}, 'URLs del CDN, una por línea. Usa {id} (itemID) y/o {icon} (nombre de icono). Se prueban en orden.'));
     const ta = mk('textarea', {}); ta.value = CDN.join('\n'); cfg.append(ta, mk('button', { onclick: () => { CDN = ta.value.split('\n').map(x => x.trim()).filter(Boolean); if (!CDN.length) CDN = CDN_DEF.slice(); lsSet('cte_cdn', CDN.join('\n')); okTpl.v = null; draw(); } }, 'Guardar y recargar miniaturas'), mk('button', { onclick: () => { CDN = CDN_DEF.slice(); ta.value = CDN.join('\n'); lsSet('cte_cdn', ''); okTpl.v = null; draw(); } }, 'Restaurar'));
-    let chosen = current || '', cats = [], page = 1, list = [];
+    let chosen = current || '', cats = [], page = 1, list = [], mm = false; const picked = [];
     const PG = 1500;
-    const top = mk('div', { class: 'top' }, sel, q, mk('button', { title: 'Configurar CDN', onclick: () => { cfg.style.display = cfg.style.display === 'block' ? 'none' : 'block'; } }, '⚙'));
+    const mmB = onMulti ? mk('button', { class: 'tg', title: 'Selección múltiple: marca varios y agrégalos como imágenes o botones', onclick: () => { mm = !mm; mmB.classList.toggle('on', mm); picked.length = 0; mmBar(); draw(); } }, '☑') : null;
+    const top = mk('div', { class: 'top' }, sel, q, mmB, mk('button', { title: 'Configurar CDN', onclick: () => { cfg.style.display = cfg.style.display === 'block' ? 'none' : 'block'; } }, '⚙'));
     const pgI = mk('span', {}), prevB = mk('button', { onclick: () => { page--; draw(); } }, '◀'), nextB = mk('button', { onclick: () => { page++; draw(); } }, '▶');
     const starB = mk('button', { class: 'cx', title: 'Favorito', onclick: () => { if (!chosen) return; const on = toggleFav(chosen); starB.textContent = on ? '★' : '☆'; fillCats(sel.value); if (sel.value === 'f:') refilter(); } }, favs().includes(current) ? '★' : '☆');
-    const bot = mk('div', { class: 'bot' }, nm, starB, mk('div', { class: 'pg' }, prevB, pgI, nextB), mk('button', { class: 'cx', onclick: () => wrap.remove() }, 'CANCELAR'), mk('button', { class: 'ok', onclick: () => { wrap.remove(); pushRec(chosen); onPick(chosen); } }, 'CONFIRMAR'));
-    dlg.append(top, cfg, grid, bot);
+    const bot = mk('div', { class: 'bot' }, nm, starB, mk('div', { class: 'pg' }, prevB, pgI, nextB), mk('button', { class: 'cx', onclick: () => wrap.remove() }, 'CANCELAR'), mk('button', { class: 'ok', onclick: () => { if (mm && onMulti) { if (!picked.length) return; wrap.remove(); onMulti(picked.slice(), 'image'); return; } wrap.remove(); pushRec(chosen); onPick && onPick(chosen); } }, 'CONFIRMAR'));
+    const mulBar = mk('div', { class: 'bot', style: 'display:none' }, mk('div', { class: 'nm' }, ''), mk('button', { class: 'cx', onclick: () => { picked.length = 0; mmBar(); draw(); } }, 'LIMPIAR'), mk('button', { class: 'ok', onclick: () => { if (picked.length) { wrap.remove(); onMulti(picked.slice(), 'image'); } } }, 'AGREGAR COMO IMÁGENES'), mk('button', { class: 'ok', onclick: () => { if (picked.length) { wrap.remove(); onMulti(picked.slice(), 'button'); } } }, 'COMO BOTONES'));
+    function mmBar() { mulBar.style.display = mm ? 'flex' : 'none'; mulBar.firstChild.textContent = picked.length + ' seleccionados'; }
+    dlg.append(top, cfg, grid, mulBar, bot);
+    if (onMulti && !onPick) { mm = true; mmB.classList.add('on'); mmBar(); }
     function cell(sp, label) {
-      const b = mk('button', { class: chosen === sp ? 'on' : '', title: label || sp, onclick: () => { chosen = sp; starB.textContent = favs().includes(sp) ? '★' : '☆'; nm.textContent = (label && label !== sp ? label + '  ' : '') + sp; grid.querySelectorAll('button.on').forEach(x => x.classList.remove('on')); b.classList.add('on'); } });
+      const b = mk('button', { class: (!mm && chosen === sp ? 'on' : '') + (mm && picked.includes(sp) ? ' on mk' : ''), 'data-n': picked.indexOf(sp) + 1, title: label || sp, onclick: () => { if (mm) { const i = picked.indexOf(sp); if (i >= 0) picked.splice(i, 1); else picked.push(sp); mmBar(); grid.querySelectorAll('button.mk').forEach(x => { x.classList.remove('on', 'mk'); }); const cells = grid._cells; picked.forEach((q2, k) => { const c = cells.get(q2); if (c) { c.classList.add('on', 'mk'); c.dataset.n = k + 1; } }); return; } chosen = sp; starB.textContent = favs().includes(sp) ? '★' : '☆'; nm.textContent = (label && label !== sp ? label + '  ' : '') + sp; grid.querySelectorAll('button.on').forEach(x => x.classList.remove('on')); b.classList.add('on'); } });
       if (isItem(sp)) { const im = mk('img', { loading: 'lazy', alt: label || sp }); b.append(im); loadInto(im, sp, () => { im.remove(); b.append(document.createTextNode((label || sp).slice(0, 24))); }); }
-      else b.append(document.createTextNode(sp.replace(/^T_34_M_WS_ICON_/, '').slice(0, 26)));
+      else { const nmS = sp.replace(/^(T_34_M_WS_ICON_|Icon_HUD_|ui_icon_skill_)/, ''); if (/^[\w.-]+$/.test(sp)) { const im = mk('img', { loading: 'lazy', alt: sp }); b.append(im, mk('span', { class: 'cap' }, nmS.slice(0, 22))); loadInto(im, sp, () => { im.remove(); b.firstChild && b.firstChild.remove && 0; }); } else b.append(document.createTextNode(nmS.slice(0, 26))); }
+      (grid._cells || (grid._cells = new Map())).set(sp, b);
       return b;
     }
     function draw() {
-      grid.textContent = ''; const pages = Math.max(1, Math.ceil(list.length / PG)); page = clamp(page, 1, pages);
+      grid.textContent = ''; grid._cells = new Map(); const pages = Math.max(1, Math.ceil(list.length / PG)); page = clamp(page, 1, pages);
       list.slice((page - 1) * PG, page * PG).forEach(e => grid.append(cell(e.sp, e.label)));
       pgI.textContent = page + '/' + pages + ' · ' + list.length; prevB.disabled = page <= 1; nextB.disabled = page >= pages; grid.scrollTop = 0;
       if (!list.length) grid.append(mk('div', { class: 'hint', style: 'grid-column:1/-1' }, 'Sin resultados.'));
@@ -273,6 +285,7 @@
       [['label', 'T', '#3f5aa8'], ['image', '🖼', '#b07d10'], ['button', '☝', '#6b3fa0'], ['container', '⛶', '#2f7d5b']].map(([k, t, c]) => mk('button', { style: 'background:' + c, title: k, onclick: () => addNode(k) }, t)));
     const multiB = mk('button', { style: 'background:#555', title: 'Selección múltiple (o Shift/Ctrl + clic)', onclick: () => { multi = !multi; multiB.style.background = multi ? '#f5a623' : '#555'; multiB.style.color = multi ? '#111' : '#fff'; } }, '☑');
     tools.append(multiB);
+    tools.append(mk('button', { style: 'background:#b07d10', title: 'Agregar varios íconos desde las categorías', onclick: () => pickSprite(root, '', null, addMany) }, '🖼＋'));
     const bgb = mk('button', { class: 'bgbtn', onclick: () => { bgOn = !bgOn; root.classList.toggle('nobg', !bgOn); bgb.firstChild.textContent = bgOn ? '👁' : '🙈'; } }, mk('span', {}, '👁'), 'Capa de fondo');
     const zoom = mk('div', { class: 'zoom' }, mk('button', { onclick: () => zoomBy(1.2) }, '+'), mk('button', { onclick: () => zoomBy(1 / 1.2) }, '−'), mk('button', { onclick: fit }, '⤢'));
     const closeB = mk('button', { class: 'close', onclick: () => close() }, '✕');
@@ -359,9 +372,12 @@
     const topOnly = () => [...ms].filter(n => { let c = parent(n); while (c) { if (ms.has(c)) return false; c = parent(c); } return true; });
     const pointers = new Map(); let gest = null;
     let ms = new Set(), multi = false;
+    const marq = mk('div', { class: 'marq' }); viewEl.append(marq); let lpT = 0;
+    function marqRect(g, x, y) { const vr = viewEl.getBoundingClientRect(); const l = Math.min(g.x0, x), t = Math.min(g.y0, y), w = Math.abs(x - g.x0), h = Math.abs(y - g.y0); marq.style.display = 'block'; marq.style.left = (l - vr.left) + 'px'; marq.style.top = (t - vr.top) + 'px'; marq.style.width = w + 'px'; marq.style.height = h + 'px'; return { l, t, r: l + w, b: t + h }; }
+    function marqPick(R, add) { const hit = new Set(add ? ms : []); divOf.forEach((d, n) => { if (n.kind === 'container' || hide.has(n)) return; const r = d.getBoundingClientRect(); if (r.width && r.right >= R.l && r.left <= R.r && r.bottom >= R.t && r.top <= R.b) hit.add(n); }); ms = hit; sel = [...hit].pop() || null; attachSel(); markMs(); drawHier(); drawProp(); }
     viewEl.addEventListener('pointerdown', e => {
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (pointers.size === 2) { const [a, b] = [...pointers.values()]; gest = { type: 'pinch', d: Math.hypot(a.x - b.x, a.y - b.y) }; return; }
+      if (pointers.size === 2) { clearTimeout(lpT); marq.style.display = 'none'; const [a, b] = [...pointers.values()]; gest = { type: 'pinch', d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; return; }
       const hd = e.target.closest && e.target.closest('.hd'); const wd = e.target.closest && e.target.closest('.w');
       if (hd && sel) { startHandle(e, hd.dataset.h); return; }
       if (wd && wd._n) {
@@ -370,17 +386,21 @@
         if (ms.size > 1 && ms.has(n)) { startMove(e); gest.tapOnly = n; return; }
         if (sel !== n || ms.size !== 1) select(n); startMove(e); return;
       }
+      if (multi || e.shiftKey) { gest = { type: 'marq', x0: e.clientX, y0: e.clientY, add: e.shiftKey || e.ctrlKey }; return; }
       gest = { type: 'pan', sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y, moved: false };
+      clearTimeout(lpT); if (e.pointerType !== 'mouse') { const px = e.clientX, py = e.clientY; lpT = setTimeout(() => { if (gest && gest.type === 'pan' && !gest.moved) { if (navigator.vibrate) { try { navigator.vibrate(15); } catch (er) { } } gest = { type: 'marq', x0: px, y0: py, add: false }; } }, 450); }
     });
     addEventListener('pointermove', e => {
       if (!pointers.has(e.pointerId)) return; pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (!gest) return;
-      if (gest.type === 'pinch' && pointers.size >= 2) { const [a, b] = [...pointers.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); zoomBy(d / gest.d, (a.x + b.x) / 2, (a.y + b.y) / 2); gest.d = d; return; }
-      if (gest.type === 'pan') { const dx = e.clientX - gest.sx, dy = e.clientY - gest.sy; if (Math.abs(dx) + Math.abs(dy) > 4) gest.moved = true; if (gest.moved) { view.x = gest.vx + dx; view.y = gest.vy + dy; applyView(); } return; }
+      if (gest.type === 'pinch' && pointers.size >= 2) { const [a, b] = [...pointers.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2; view.x += mx - gest.mx; view.y += my - gest.my; gest.mx = mx; gest.my = my; zoomBy(d / gest.d, mx, my); gest.d = d; return; }
+      if (gest.type === 'marq') { marqPick(marqRect(gest, e.clientX, e.clientY), gest.add); return; }
+      if (gest.type === 'pan') { const dx = e.clientX - gest.sx, dy = e.clientY - gest.sy; if (Math.abs(dx) + Math.abs(dy) > 6) { gest.moved = true; clearTimeout(lpT); } if (gest.moved) { view.x = gest.vx + dx; view.y = gest.vy + dy; applyView(); } return; }
       if (gest.fn) gest.fn(e);
     });
     const up = e => {
-      if (!pointers.has(e.pointerId)) return; pointers.delete(e.pointerId);
+      if (!pointers.has(e.pointerId)) return; clearTimeout(lpT); pointers.delete(e.pointerId); marq.style.display = 'none';
+      if (gest && gest.type === 'marq') { gest = pointers.size ? gest : null; return; }
       if (gest) { if (gest.type === 'pan' && !gest.moved) select(null); if (gest.type === 'drag' && !dirtyDrag) { if (gest.tap) toggleSel(gest.tap); else if (gest.tapOnly) select(gest.tapOnly); }
       if (gest.type === 'drag' && dirtyDrag) { dirtyDrag = false; commit(); drawProp(); } if (gest.type === 'dup') { } gest = pointers.size ? gest : null; actF = -1; refreshCoords(); }
       if (pointers.size < 2 && gest && gest.type === 'pinch') gest = null;
@@ -466,6 +486,33 @@
       L.forEach(n => { n.x = Math.round(n.x * 100) / 100; n.y = Math.round(n.y * 100) / 100; n.w = Math.round(n.w); n.h = Math.round(n.h); touched(n); styleNode(n, divOf.get(n)); });
       refreshCoords(); commit(); drawProp();
     }
+    function gridSel(cols, gx, gy) {
+      const L = topOnly(); if (L.length < 2) return; cols = Math.max(1, cols);
+      const S = L.slice().sort((a, b) => (Math.abs(b.y - a.y) > Math.min(a.h, b.h) / 2) ? b.y - a.y : a.x - b.x);
+      const cw = Math.max(...S.map(n => n.w)), ch = Math.max(...S.map(n => n.h));
+      const left = Math.min(...S.map(n => n.x - n.w / 2)), top = Math.max(...S.map(n => n.y + n.h / 2));
+      S.forEach((n, i) => { const c = i % cols, r = Math.floor(i / cols); n.x = Math.round(left + c * (cw + gx) + cw / 2); n.y = Math.round(top - r * (ch + gy) - ch / 2); touched(n); styleNode(n, divOf.get(n)); });
+      refreshCoords(); commit(); drawProp();
+    }
+    function scaleSel(f, withPos) {
+      const L = topOnly(); if (!L.length || !(f > 0)) return;
+      const cx = L.reduce((a, n) => a + n.x, 0) / L.length, cy = L.reduce((a, n) => a + n.y, 0) / L.length;
+      L.forEach(n => { n.w = Math.max(1, Math.round(n.w * f)); n.h = Math.max(1, Math.round(n.h * f)); if (withPos) { n.x = Math.round(cx + (n.x - cx) * f); n.y = Math.round(cy + (n.y - cy) * f); } touched(n); styleNode(n, divOf.get(n)); });
+      refreshCoords(); commit(); drawProp();
+    }
+    function addMany(names, kind) {
+      let host = sel && (sel.kind === 'container' || sel.kind === 'button') ? sel : (sel ? parent(sel) : roots[0]) || roots[0]; if (!host) host = roots[0];
+      const cols = Math.min(4, names.length), sz = kind === 'button' ? 110 : 100, gap = 14, made = [];
+      names.forEach((sp, i) => {
+        const base = (sp.replace(/^(T_34_M_WS_ICON_|Icon_HUD_|ui_icon_skill_)/, '').replace(/^\*/, 'Item') || 'Icono').replace(/[^\w]/g, '_');
+        const n = { kind, name: uniq(host.kids, base), x: 0, y: 0, kids: [], w: sz, h: sz, color: 'FFFFFFFF', sprite: sp };
+        if (kind === 'button') n.kids.push({ kind: 'label', name: 'Texto', x: 0, y: 0, w: sz, h: sz, color: 'FFFFFFFF', text: '', font: 20, align: 2, kids: [] });
+        const c = i % cols, r = Math.floor(i / cols); n.x = Math.round((c - (cols - 1) / 2) * (sz + gap)); n.y = Math.round(-r * (sz + gap) + 60);
+        host.kids.push(n); made.push(n); pushRec(sp);
+      });
+      collapsed.delete(host); resetOrder(); sel = made[made.length - 1]; ms = new Set(made); commit(true); full(); markMs(); toast2(made.length + ' ' + (kind === 'button' ? 'botones' : 'imágenes') + ' agregados');
+    }
+    const toast2 = t => { const b = mk('div', { class: 'toast2', style: 'position:absolute;left:50%;top:10%;transform:translateX(-50%);background:#2d3340;padding:.5em 1em;z-index:60;border-radius:.3em' }, t); root.append(b); setTimeout(() => b.remove(), 2200); };
     function delNode(n) {
       const list = siblings(n); if (list === roots && roots.length === 1) { alert('No puedes borrar el widget raíz.'); return; }
       const i = list.indexOf(n); list.splice(i, 1); sel = null; resetOrder(); commit(true); full();
@@ -493,18 +540,19 @@
         const row = mk('div', { class: 'row' + (ms.has(n) ? ' on' : ''), style: `padding-left:${.5 + d * 1.6}em` });
         row._n = n;
         row.append(mk('span', { class: 'caret', onclick: ev => { ev.stopPropagation(); if (collapsed.has(n)) collapsed.delete(n); else collapsed.add(n); drawHier(); } }, n.kids.length ? (collapsed.has(n) ? '▶' : '▼') : ''),
-          mk('span', { class: 'ic' }, ICON[n.kind]), mk('span', { class: 'nm' }, n.name),
+          mk('span', { class: 'dh', title: 'Arrastra para cambiar la capa' }, '⠿'), mk('span', { class: 'ic' }, ICON[n.kind]), mk('span', { class: 'nm' }, n.name),
           mk('span', { class: 'eye', onclick: ev => { ev.stopPropagation(); if (hide.has(n)) hide.delete(n); else hide.add(n); styleNode(n, divOf.get(n)); drawHier(); } }, hide.has(n) ? '🙈' : '👁'));
-        row.addEventListener('pointerdown', ev => rowDown(ev, row, n));
+        row.addEventListener('pointerdown', ev => rowDown(ev, row, n, !!(ev.target.closest && ev.target.closest('.dh'))));
         pb.append(row);
       });
       pb.scrollTop = keepTop;
     }
-    function rowDown(ev, row, n) {
+    function rowDown(ev, row, n, instant) {
       if (ev.target.closest('.eye') || ev.target.closest('.caret')) return;
       const sx = ev.clientY, sy = ev.clientX; let drag = false, tgt = null, mode = null; const pid = ev.pointerId;
       const clear = () => hier.querySelectorAll('.row').forEach(r => r.classList.remove('drop', 'dropin', 'dropaf'));
-      const t = setTimeout(() => { drag = true; row.style.opacity = .5; if (navigator.vibrate) navigator.vibrate(15); }, 380);
+      const startDrag = () => { drag = true; rowDrag = true; row.style.opacity = .5; if (navigator.vibrate) { try { navigator.vibrate(15); } catch (er) { } } };
+      const t = instant ? 0 : setTimeout(startDrag, 380); if (instant) startDrag();
       const mv = e => {
         if (e.pointerId !== pid) return;
         if (!drag) { if (Math.abs(e.clientY - sx) > 8 || Math.abs(e.clientX - sy) > 8) { clearTimeout(t); cleanup(); } return; }
@@ -517,7 +565,7 @@
         if (e.pointerId !== pid) return; clearTimeout(t); cleanup();
         if (drag) { clear(); if (tgt && tgt !== n) moveNode(n, tgt, mode); else drawHier(); } else if (Math.abs(e.clientY - sx) < 8) { if (multi || e.shiftKey || e.ctrlKey || e.metaKey) toggleSel(n); else select(n); }
       };
-      function cleanup() { removeEventListener('pointermove', mv); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); }
+      function cleanup() { rowDrag = false; removeEventListener('pointermove', mv); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); }
       addEventListener('pointermove', mv, { passive: false }); addEventListener('pointerup', end); addEventListener('pointercancel', end);
     }
 
@@ -538,6 +586,14 @@
         const g = (t, k, tt) => mk('button', { title: tt, onclick: () => alignSel(k) }, t);
         pb.append(mk('div', { class: 'blk' }, mk('div', {}, 'Alinear'), mk('div', { class: 'alg' }, g('⇤', 'l', 'Izquierda'), g('↔', 'ch', 'Centro horizontal'), g('⇥', 'r', 'Derecha'), g('⤒', 't', 'Arriba'), g('↕', 'cv', 'Centro vertical'), g('⤓', 'b', 'Abajo'))));
         pb.append(mk('div', { class: 'blk' }, mk('div', {}, 'Distribuir / igualar (usa el widget resaltado de referencia)'), mk('div', { class: 'alg' }, g('⇹ H', 'dh', 'Distribuir horizontal (3+)'), g('⇳ V', 'dv', 'Distribuir vertical (3+)'), g('= W', 'sw', 'Mismo ancho'), g('= H', 'sh', 'Mismo alto'))));
+        { const L0 = topOnly(); const cols = mk('input', { type: 'number', min: 1, value: Math.min(4, L0.length) }), rows = mk('input', { type: 'number', min: 1, value: Math.ceil(L0.length / Math.min(4, L0.length)) }), gx = mk('input', { type: 'number', value: 10 }), gy = mk('input', { type: 'number', value: 10 });
+          cols.addEventListener('input', () => { const c = Math.max(1, parseInt(cols.value) || 1); rows.value = Math.ceil(L0.length / c); }); rows.addEventListener('input', () => { const r = Math.max(1, parseInt(rows.value) || 1); cols.value = Math.ceil(L0.length / r); });
+          pb.append(mk('div', { class: 'blk' }, mk('div', {}, 'Ordenar en cuadrícula (como en una hoja de cálculo)'), mk('div', { class: 'gridf' }, mk('span', {}, 'Columnas'), cols, mk('span', {}, 'Filas'), rows, mk('span', {}, 'Separación X'), gx, mk('span', {}, 'Separación Y'), gy),
+            mk('button', { style: 'width:100%;margin-top:.4em;padding:.5em;background:#f5a623;color:#111;border:0;font-weight:700', onclick: () => gridSel(parseInt(cols.value) || 1, parseFloat(gx.value) || 0, parseFloat(gy.value) || 0) }, 'Ordenar')));
+          const pc = mk('input', { type: 'number', value: 100, step: 5 }), wp = mk('input', { type: 'checkbox', checked: true });
+          pb.append(mk('div', { class: 'blk' }, mk('div', {}, 'Escalar todos (%)'), mk('div', { class: 'gridf' }, mk('span', {}, 'Escala %'), pc), mk('label', { style: 'display:flex;gap:.4em;align-items:center;margin:.3em 0' }, wp, 'Mover también las posiciones'),
+            mk('div', { class: 'alg' }, mk('button', { onclick: () => scaleSel((parseFloat(pc.value) || 100) / 100, wp.checked) }, 'Aplicar'), mk('button', { onclick: () => scaleSel(1.1, wp.checked) }, '+10%'), mk('button', { onclick: () => scaleSel(1 / 1.1, wp.checked) }, '−10%'))));
+        }
         pb.append(mk('div', { class: 'blk' }, mk('button', { style: 'width:100%;padding:.5em;background:#8b2020;border:0', onclick: () => delMany(topOnly()) }, '🗑 Borrar selección')));
         pb.append(mk('div', { class: 'blk path' }, 'Se alinea con las coordenadas de cada widget; mejor si están dentro del mismo contenedor. Arrastra uno para mover todos. Flechas: 1px (Shift: 10px).'));
         return;
@@ -566,7 +622,7 @@
           const fb = (bit, txt, tt) => mk('button', { title: tt, style: 'padding:.4em .8em;margin-left:.4em;border:2px solid ' + ((n.flip || 0) & bit ? '#f5a623' : 'transparent') + ';background:#1c1f29;color:#f5a623;font-weight:700', onclick: () => { apply(n, () => { n.flip = ((n.flip || 0) ^ bit) || undefined; }); drawProp(); } }, txt);
           pb.append(mk('div', { class: 'blk', style: 'display:flex;align-items:center;justify-content:space-between' }, mk('div', {}, 'Contrarrestar (voltear)'), mk('div', {}, fb(1, '⇋', 'Voltear horizontal (reflejo izquierda↔derecha)'), fb(2, '⇅', 'Voltear vertical (reflejo arriba↔abajo)'))));
         }
-        pb.append(mk('div', { class: 'blk' }, mk('div', {}, 'Gráficos · ' + propName), strip, inp, mk('button', { style: 'width:100%;margin-top:.4em;padding:.5em;background:#f5a623;color:#111;border:0;font-weight:700', onclick: () => pickSprite(root, n.sprite, v => { apply(n, () => n.sprite = v || SQUARE); drawProp(); }) }, 'Ver todos los sprites por categoría')));
+        pb.append(mk('div', { class: 'blk' }, mk('div', {}, 'Gráficos · ' + propName), strip, inp, mk('button', { style: 'width:100%;margin-top:.4em;padding:.5em;background:#f5a623;color:#111;border:0;font-weight:700', onclick: () => pickSprite(root, n.sprite, v => { apply(n, () => n.sprite = v || SQUARE); drawProp(); }, addMany) }, 'Ver todos los sprites por categoría')));
       }
       if (n.kind === 'label') {
         const ta = mk('textarea', { rows: 2, style: 'width:100%' }, ''); ta.value = n.text; ta.addEventListener('input', () => apply(n, () => n.text = ta.value));
@@ -605,7 +661,8 @@
       document.body.style.overflow = bodyOv; root.remove(); opts.onClose && opts.onClose(t);
     }
     root.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
-    root.addEventListener('touchmove', e => { if (gest || (e.target.closest && e.target.closest('.w,.sel,.hd'))) e.preventDefault(); }, { passive: false });
+    let rowDrag = false;
+    root.addEventListener('touchmove', e => { if (rowDrag || gest || (e.target.closest && e.target.closest('.w,.sel,.hd'))) e.preventDefault(); }, { passive: false });
     const bodyOv = document.body.style.overflow; document.body.style.overflow = 'hidden';
     addEventListener('keydown', function ak(e) {
       if (!document.body.contains(root)) { removeEventListener('keydown', ak); return; }

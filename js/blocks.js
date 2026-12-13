@@ -92,8 +92,8 @@
 .cbe .dd .it{display:flex;align-items:center;gap:.9em;padding:.8em 1em;font-size:1.3em;background:#1f1f27;margin:.2em;cursor:pointer;text-transform:none}
 .cbe .dd .it.on{background:#f5b400;color:#111}
 .cbe .dd .it .n{margin-left:auto}
-.cbe .xb{position:absolute;right:0;top:0;width:4.4em;height:3.6em;background:rgba(10,10,15,.85);border:0;font-size:2em;z-index:8;line-height:1}
-.cbe .rr{position:absolute;right:.7em;top:6em;width:5.4em;background:#16161e;display:flex;flex-direction:column;align-items:center;padding:.5em 0;z-index:7;border-radius:.2em}
+.cbe .xb{position:absolute;right:0;top:0;width:4.4em;height:2.3em;background:rgba(10,10,15,.85);border:0;font-size:2em;z-index:8;line-height:1;padding:0}
+.cbe .rr{position:absolute;right:.7em;top:50%;transform:translateY(-44%);max-height:78%;overflow:auto;width:5.4em;background:#16161e;display:flex;flex-direction:column;align-items:center;padding:.5em 0;z-index:7;border-radius:.2em}
 .cbe .rr button{background:none;border:0;display:flex;flex-direction:column;align-items:center;font-size:1.1em;padding:.6em 0;width:100%}
 .cbe .rr button b{font-size:2em;line-height:1.1;font-weight:400}
 .cbe .rr button:disabled{opacity:.3}
@@ -118,6 +118,28 @@
 .cbe .mn .t{padding:.4em 1em;font-size:1em;opacity:.6;background:#0e0e14}
 .cbe .rot{position:absolute;inset:0;z-index:50;background:rgba(10,10,20,.96);display:none;align-items:center;justify-content:center;text-align:center;font-size:1.6em;padding:2em}
 .cbe.portrait .rot{display:flex}
+.cbe .eb,.cbe .eb *,.cbe .bh,.cbe .bh *{touch-action:none}
+.cbe .bin{position:absolute;left:50%;bottom:.9em;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;justify-content:center;gap:.1em;width:6.5em;height:5.6em;background:rgba(20,20,28,.92);border:2px dashed #888;border-radius:.6em;z-index:12;font-size:1.1em;pointer-events:none}
+.cbe .bin b{font-size:2em;font-weight:400;line-height:1}
+.cbe.dragx .bin{display:flex}
+.cbe .bin.hot{background:#8b2020;border-color:#ffd54a;border-style:solid}
+.cbe .tr .row{display:flex;align-items:center;gap:.7em;padding:.5em 0;border-bottom:1px solid #2a2a33}
+.cbe .tr .row .pv{flex:1;overflow:auto;min-width:0;padding:.3em 0}
+.cbe .tr .row button,.cbe .tr .top2 button{background:#2d3340;border:0;padding:.5em .8em;font-size:1em}
+.cbe .tr .top2{display:flex;gap:.6em;margin-bottom:.6em;flex-wrap:wrap}
+.cbe .pk .lst{max-height:46vh;overflow:auto;margin-top:.5em}
+.cbe .pk .lst .it{padding:.5em .6em;border-bottom:1px solid #2a2a33;cursor:pointer;display:flex;flex-direction:column}
+.cbe .pk .lst .it small{opacity:.55;font-size:.8em}
+.cbe .pk .lst .it:hover,.cbe .pk .lst .it.on{background:#2d3340}
+.cbe .pk input.q{width:100%;background:#08080c;border:1px solid #333;padding:.5em .7em;font-size:1.1em}
+.cbe .pk .crumb{display:flex;gap:.5em;align-items:center;margin-bottom:.4em;opacity:.85}
+.cbe.mob .rail{width:6em}.cbe.mob .pal.mini{width:6em}
+.cbe.mob .rail button{font-size:.92em;padding:.25em 0 .35em}
+.cbe.mob .rail button i{width:2.3em;height:2.3em;font-size:1.1em}
+.cbe.mob .pal .top{height:3em;padding:.4em .6em}
+.cbe.mob .pal .sr,.cbe.mob .pal .pin{font-size:1.4em}
+.cbe.mob .grp{font-size:1.1em;padding:.4em .6em}
+.cbe.mob .pal h3{font-size:1.25em}
 .cbe .banner{position:absolute;left:50%;top:5em;transform:translateX(-50%);background:#8b2020;padding:.5em 1em;z-index:9;font-size:1.2em;max-width:70%}
 @media (max-height:520px){.cbe{font-size:clamp(6px,1.7vh,9px)}.cbe input,.cbe select,.cbe textarea{font-size:12px}}
 `;
@@ -240,6 +262,9 @@
     const tgt = () => { const s = scripts[si]; return clientMode && s.client ? s.client : s; };
     const stage = mk('div', { class: 'stage' }), cv = mk('div', { class: 'cv' }, stage);
     const hint = mk('div', { class: 'hint' }, mk('span', {}, 'Arrastra una '), mk('b', {}, 'plantilla'), mk('span', {}, ' desde el panel de la izquierda para empezar.'), mk('br'), mk('span', {}, 'Arrastra un '), mk('b', {}, 'bloque'), mk('span', {}, ' para personalizar la lógica del script.'));
+    const trash = [];
+    const bin = mk('div', { class: 'bin' }, mk('b', {}, '🗑'), mk('span', {}, 'Papelera'));
+    const trashB = mk('button', { onclick: () => showTrash() }, mk('b', { style: 'font-size:1.6em' }, '🗑'), mk('span', {}, 'Papelera'));
     const toast = (t) => { const b = mk('div', { class: 'banner' }, t); root.append(b); setTimeout(() => b.remove(), 2600); };
 
     /* ---------- consultas sobre el programa ---------- */
@@ -249,7 +274,7 @@
     function declared() {
       const loc = new Set(), glob = new Set(), types = {}, gtypes = {}; const L = (n, t) => { loc.add(n); if (t && t !== 'any') types[n] = t; };
       allStmts(s => {
-        if (s.k === 'var') s.names.forEach(n => L(n.n, n.t)); if (s.k === 'fn') s.params.forEach(p => L(p.n, p.t)); if (s.k === 'for') L(s.v, 'Int');
+        if (s.k === 'var') s.names.forEach((n, i) => { let t = n.t; if ((!t || t === 'any') && s.names.length === 1 && s.init) { const x = s.init; t = x.k === 'num' ? (/[.eE]/.test(String(x.v)) ? 'Float' : 'Int') : x.k === 'str' ? 'String' : x.k === 'bool' ? 'Bool' : null; } L(n.n, t); }); if (s.k === 'fn') s.params.forEach(p => L(p.n, p.t)); if (s.k === 'for') L(s.v, 'Int');
         if (s.k === 'foreach') s.vs.forEach(v => L(v.n, v.t)); if (s.k === 'graphvar') { glob.add(s.name); if (s.type && s.type !== 'any') gtypes[s.name] = s.type; }
         if (s.k === 'on') (s.args || []).forEach(a => { if (a.k === 'var' && a.name !== '_') L(a.name); });
         if (s.k === 'start') (s.outs || []).forEach(o => L(o));
@@ -342,6 +367,7 @@
         const o = {}; if (isP && i === 1) { o.list = 'cbe-cls'; o.tr = true; } if (isP && i === 2) { const cls = e.args[1] && e.args[1].k === 'str' ? e.args[1].v : ''; o.list = 'cbe-prop-' + cls.replace(/\W/g, '_'); o.tr = true; }
         if ((e.name === 'press' || e.name === 'release') && i === 0 && opts.widgets) o.list = 'cbe-w';
         o.exp = expOfParam(e, i); out.push(slot({ o: e.args, k: i }, o));
+        if (isP && (i === 1 || i === 2)) out.push(mk('button', { class: 'pm', title: 'Buscar entidades y propiedades', onclick: ev => { ev.stopPropagation(); pickProp(e, i); } }, '🔎'));
       });
       return out;
     }
@@ -390,7 +416,7 @@
         case 'var': return [mk('span', {}, 'Variable temporal'), s.names.map(n => mk('span', { class: 'outv' }, vh(() => n.n), nameLit(n, 'n', 'var', () => scopeAfter(s), takenLocal(s)), typeSel(n, 't', true))), mk('span', { class: 'lb' }, 'Valor'), sl(s, 'init', expT(s.names[0] && s.names[0].t)),
           mk('button', { class: 'setb', title: 'Crear bloque para cambiar el valor', onclick: ev => { ev.stopPropagation(); const l = findList(s); if (!l) return; const n = { k: 'assign', target: { k: 'var', name: s.names[0].n }, op: '=', e: EMPTY() }; AST.tag(n); l.splice(l.indexOf(s) + 1, 0, n); sel = n; redraw(); placeTb(); } }, (() => { const x = mk('span', { style: 'display:inline-flex' }); x.innerHTML = SVG_SET; return x; })())];
         case 'assign': {
-          const t = s.target, ops = sel2(s, 'op', [['=', '='], ['+=', '+='], ['-=', '−='], ['*=', '×='], ['/=', '÷=']]);
+          const t = s.target, tt = t && (t.k === 'var' || t.k === 'gvar') ? typeOf(t) : 'any', numT = tt === 'Int' || tt === 'Float' || tt === 'Number', AO = [['=', '='], ['+=', '+='], ['-=', '−='], ['*=', '×='], ['/=', '÷=']], ops = sel2(s, 'op', numT ? AO : AO.filter(x => x[0] === '=' || x[0] === s.op));
           if (t && t.k === 'var' && t.name !== '_') { const names = declared().loc; const v = mk('select', { class: 'lit' }, (names.includes(t.name) ? names : [t.name, ...names]).map(n => mk('option', { value: n }, n))); v.value = t.name; v.addEventListener('change', () => { t.name = v.value; redraw(); }); return [mk('span', {}, 'Establecer variable temporal'), v, mk('span', { class: 'lb' }, 'Operación'), ops, sl(s, 'e', expT(declared().types[t.name]))]; }
           if (t && t.k === 'gvar') { const names = declared().glob; const v = mk('select', { class: 'lit' }, (names.includes(t.name) ? names : [t.name, ...names]).map(n => mk('option', { value: n }, n))); v.value = t.name; v.addEventListener('change', () => { t.name = v.value; redraw(); }); return [mk('span', {}, 'Modificar variable'), v, mk('span', { class: 'lb' }, 'Operación'), ops, sl(s, 'e', expT(declared().gtypes[t.name]))]; }
           return [mk('span', {}, 'Asignar'), sl(s, 'target'), ops, sl(s, 'e')];
@@ -476,8 +502,8 @@
     function delSel() {
       const n = sel; if (!n) return; sel = null;
       if (n.k && ['num', 'str', 'bool', 'null', 'var', 'gvar', 'bin', 'un', 'call', 'list', 'idx', 'as', 'paren'].includes(n.k) && !findList(n)) { // expresión
-        const ref = findRef(n); if (ref) ref.o[ref.k] = EMPTY(); redraw(); return; }
-      const l = findList(n); if (!l) return; const i = l.indexOf(n); l.splice(i, 1); if (l === items) pos.splice(i, 1); redraw();
+        const ref = findRef(n); if (ref) { if (!['num', 'str', 'bool', 'null'].includes(n.k)) trashAdd({ t: 'expr', expr: n }); ref.o[ref.k] = EMPTY(); } redraw(); return; }
+      const l = findList(n); if (!l) return; const i = l.indexOf(n); l.splice(i, 1); if (l === items) { pos.splice(i, 1); trashAdd({ t: 'hat', hat: n }); } else trashAdd({ t: 'stmts', nodes: [n] }); redraw();
     }
     function findRef(n) { let r = null; const test = (o, k) => { if (o[k] === n) r = { o, k }; }; (function w(x) { if (!x || typeof x !== 'object' || r) return; if (Array.isArray(x)) { x.forEach((v, i) => { test(x, i); w(v); }); return; } for (const k in x) { if (k === '_id') continue; test(x, k); w(x[k]); } })([items, loose]); return r; }
 
@@ -507,7 +533,7 @@
     const BASIC = new Set(['Int', 'Float', 'Number', 'String', 'Bool', 'Vector2', 'Vector3', 'List']), ENT_T = /Hud|Entity|Player|Skeleton|Widget|Team|Object/;
     function typeOf(n) {
       switch (n.k) {
-        case 'num': return n.isInt ? 'Int' : 'Float'; case 'str': return 'String'; case 'bool': return 'Bool'; case 'null': return 'null'; case 'list': return 'List';
+        case 'num': return /[.eE]/.test(String(n.v)) ? 'Float' : 'Int'; case 'str': return 'String'; case 'bool': return 'Bool'; case 'null': return 'null'; case 'list': return 'List';
         case 'var': return declared().types[n.name] || 'any'; case 'gvar': return declared().gtypes[n.name] || 'any';
         case 'paren': return typeOf(n.e); case 'as': return n.t || 'any'; case 'idx': return 'any';
         case 'bin': return ['and', 'or', '==', '!=', '<', '<=', '>', '>='].includes(n.op) ? 'Bool' : 'Number';
@@ -585,17 +611,16 @@
       if (scopeTab === 'global') {
         palBody.append(mk('h3', {}, 'Funciones globales')); const ex = fnList().filter(f => f.extern);
         if (!ex.length) palBody.append(mk('div', { class: 'lb', style: 'padding:.5em 0;white-space:normal' }, 'Este script no tiene funciones globales enlazadas (extern).'));
-        ex.forEach(f => { palBody.append(palItem(T2('Función ' + f.name, C.func, () => callOf(f, false)))); if (f.ret) palBody.append(palItem(T2('Función variable ' + f.name, C.func, () => callOf(f, true), { expr: true }))); });
+        ex.forEach(f => { palBody.append(palItem(f.ret ? T2('Función ' + f.name, C.func, () => callOf(f, true), { expr: true }) : T2('Función ' + f.name, C.func, () => callOf(f, false)))); });
         return;
       }
       palBody.append(mk('h3', {}, 'Función'));
       palBody.append(palItem(T2('Regresar [Valor de retorno]', C.func, () => ({ k: 'return', e: EMPTY() }))), palItem(T2('Regresar', C.func, () => ({ k: 'return', e: null }))));
       palBody.append(mk('button', { class: 'ybtn', onclick: () => fnModal(null) }, 'CREAR FUNCIÓN'));
       fnList().filter(f => !f.extern).forEach(f => {
-        const r = palItem(T2('Función ' + f.name, C.func, () => callOf(f, false), { desc: 'Llama a la función ' + f.name }));
+        const r = palItem(f.ret ? T2('Función ' + f.name, C.func, () => callOf(f, true), { expr: true, desc: 'Función con retorno: se coloca en una ranura' }) : T2('Función ' + f.name, C.func, () => callOf(f, false), { desc: 'Llama a la función ' + f.name }));
         r.append(mk('button', { class: 'pm', title: 'Editar función', onclick: ev => { ev.stopPropagation(); fnModal(f); } }, '⚙'), mk('button', { class: 'pm', title: 'Eliminar función', onclick: ev => { ev.stopPropagation(); const i = items.indexOf(f); items.splice(i, 1); pos.splice(i, 1); commit(true); renderPal(); } }, 'ⓧ'));
         palBody.append(r);
-        if (f.ret) palBody.append(palItem(T2('Función variable ' + f.name, C.func, () => callOf(f, true), { expr: true })));
       });
     }
     const callOf = (f, asExpr) => { const c = { k: 'call', name: f.name, args: f.params.map(() => EMPTY()) }; return asExpr ? c : { k: 'callstmt', e: c }; };
@@ -631,18 +656,19 @@
     /* ---------- arrastrar y soltar ---------- */
     const toStage = (cx, cy) => { const r = cv.getBoundingClientRect(); return { x: (cx - r.left - view.x) / view.k, y: (cy - r.top - view.y) / view.k }; };
     function blockDown(ev, kind, info) {
-      if (ev.button > 0) return; if (ev.target.closest && ev.target.closest('input,select,textarea,button,.slot.empty')) return;
-      ev.stopPropagation(); const sx = ev.clientX, sy = ev.clientY, el = ev.currentTarget, isTouch = ev.pointerType === 'touch'; let started = false;
+      if (ev.button > 0) return; const isTouch = ev.pointerType === 'touch' || ev.pointerType === 'pen';
+      if (ev.target.closest && (ev.target.closest('button,.slot.empty') || (!isTouch && ev.target.closest('input,select,textarea')))) return;
+      ev.stopPropagation(); const sx = ev.clientX, sy = ev.clientY, el = ev.currentTarget; let started = false;
       const mv = e => {
-        if (!started) { const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.hypot(dx, dy) > 7 && !(kind === 'new' && isTouch && Math.abs(dy) > Math.abs(dx) * 1.2)) { started = true; begin(e); } return; }
+        if (!started) { const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.hypot(dx, dy) > (isTouch ? 4 : 7) && !(kind === 'new' && isTouch && Math.abs(dy) > Math.abs(dx) * 1.2)) { started = true; try { document.activeElement && document.activeElement.blur && document.activeElement.blur(); } catch (er) { } begin(e); } return; }
         e.preventDefault(); moveDrag(e);
       };
       const up = e => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); if (started) endDrag(e, e.type === 'pointercancel'); else if (kind === 'new') tapNew(info.item); else selectNode(kind === 'expr' ? info.ref.o[info.ref.k] : info.node); };
       addEventListener('pointermove', mv, { passive: false }); addEventListener('pointerup', up); addEventListener('pointercancel', up);
       function begin(e) {
         const r = el.getBoundingClientRect(); let offX = sx - r.left, offY = sy - r.top, nodes, origin = null, type;
-        if (kind === 'hat') { const i = items.indexOf(info.node); drag = { type: 'hat', i, sx, sy, p0: { ...pos[i] }, st: stage.children[[...stage.children].findIndex(c => c._i === i)] }; return; }
-        if (kind === 'stmt') { const l = info.list, i = l.indexOf(info.node); nodes = l.splice(i); origin = { list: l, idx: i }; type = 'stmt'; }
+        if (kind === 'hat') { const i = items.indexOf(info.node); drag = { type: 'hat', i, sx, sy, p0: { ...pos[i] }, st: stage.children[[...stage.children].findIndex(c => c._i === i)] }; root.classList.add('dragx'); return; }
+        if (kind === 'stmt') { const l = info.list, i = l.indexOf(info.node); let cnt = l.length - i; const own = items.find(x => x.k === 'fn' && x.ret && x.body === l); if (own && l.length && l[l.length - 1].k === 'return' && i < l.length - 1) cnt--; nodes = l.splice(i, cnt); origin = { list: l, idx: i }; type = 'stmt'; }
         else if (kind === 'expr') { nodes = [info.ref.o[info.ref.k]]; info.ref.o[info.ref.k] = EMPTY(); origin = { ref: info.ref }; type = 'expr'; }
         else { const n = info.item.mk(); if (!n) return; nodes = [n]; type = info.item.hat ? 'newhat' : (info.item.expr ? 'expr' : 'stmt'); offX = 16; offY = 16; AST.tag(n); }
         const g = mk('div', { class: 'dg' }); g.style.cssText += ';transform-origin:0 0;transform:scale(' + view.k + ')';
@@ -660,9 +686,11 @@
       drag.slots = [];
       if (drag.type === 'expr') stage.querySelectorAll('.slot').forEach(sl => { const ok = compat(drag.nodes[0], sl._exp); if (sl.classList.contains('empty')) { sl.classList.toggle('ok', ok); sl.classList.toggle('no', !ok); } if (ok) drag.slots.push(rc(sl)); });
     }
+    const overBin = e => { const r = bin.getBoundingClientRect(); return e.clientX >= r.left - 8 && e.clientX <= r.right + 8 && e.clientY >= r.top - 8 && e.clientY <= r.bottom + 8; };
+    const binHot = e => bin.classList.toggle('hot', overBin(e));
     function moveDrag(e) {
       if (!drag) return;
-      if (drag.type === 'hat') { const dx = (e.clientX - drag.sx) / view.k, dy = (e.clientY - drag.sy) / view.k; pos[drag.i] = { x: Math.round(drag.p0.x + dx), y: Math.round(drag.p0.y + dy) }; const st = [...stage.querySelectorAll(':scope>.stack:not(.lse)')][drag.i]; st.style.left = pos[drag.i].x + 'px'; st.style.top = pos[drag.i].y + 'px'; placeTb(); return; }
+      binHot(e); if (drag.type === 'hat') { const dx = (e.clientX - drag.sx) / view.k, dy = (e.clientY - drag.sy) / view.k; pos[drag.i] = { x: Math.round(drag.p0.x + dx), y: Math.round(drag.p0.y + dy) }; const st = [...stage.querySelectorAll(':scope>.stack:not(.lse)')][drag.i]; st.style.left = pos[drag.i].x + 'px'; st.style.top = pos[drag.i].y + 'px'; placeTb(); return; }
       drag.g.style.left = (e.clientX - drag.offX) + 'px'; drag.g.style.top = (e.clientY - drag.offY) + 'px';
       if (drag.hot) drag.hot.el.classList.remove('hot'); drag.hot = null;
       const gx = e.clientX - drag.offX, gy = e.clientY - drag.offY; let best = null, bd = 1e9;
@@ -675,13 +703,15 @@
       const pr = pal.getBoundingClientRect(); drag.g.style.opacity = !pal.classList.contains('mini') && e.clientX < pr.right ? .35 : .92;
     }
     function endDrag(e, cancel) {
-      const d = drag; drag = null; if (!d) return; if (d.type === 'hat') { commit(false); return; }
+      const d = drag; drag = null; if (!d) return; const onBin = !cancel && overBin(e); root.classList.remove('dragx'); bin.classList.remove('hot');
+      if (d.type === 'hat') { if (onBin) { const h = items[d.i]; items.splice(d.i, 1); pos.splice(d.i, 1); trashAdd({ t: 'hat', hat: h, p: d.p0 }); commit(true); } else commit(false); return; }
       d.g.remove(); if (d.hot) d.hot.el.classList.remove('hot'); root.classList.remove('dragx'); stage.querySelectorAll('.slot.ok,.slot.no').forEach(x => x.classList.remove('ok', 'no'));
-      const pr = pal.getBoundingClientRect(), del = !cancel && !pal.classList.contains('mini') && e.clientX < pr.right; let placed = false;
+      const pr = pal.getBoundingClientRect(), del = onBin || (!cancel && !pal.classList.contains('mini') && e.clientX < pr.right); let placed = false;
+      if (del && d.kind !== 'new') trashAdd(d.type === 'expr' ? { t: 'expr', expr: d.nodes[0] } : { t: 'stmts', nodes: d.nodes });
       if (!cancel && !del) {
         const p = toStage(e.clientX - d.offX, e.clientY - d.offY), P2 = { x: Math.round(p.x), y: Math.round(p.y) };
         if (d.type === 'stmt' && d.hot) { const l = d.hot.el._list; l.splice(d.hot.el._idx, 0, ...d.nodes); placed = true; }
-        else if (d.type === 'expr' && d.hot) { const r = d.hot.el._ref; r.o[r.k] = d.nodes[0]; placed = true; }
+        else if (d.type === 'expr' && d.hot) { const r = d.hot.el._ref; const old = r.o[r.k]; if (old && !isEmpty(old) && !['num', 'str', 'bool', 'null'].includes(old.k)) loose.push({ x: P2.x + 30, y: P2.y + 40, expr: old }); r.o[r.k] = d.nodes[0]; placed = true; }
         else if (d.type === 'newhat') { items.push(d.nodes[0]); pos.push(P2); placed = true; }
         else if (d.type === 'stmt') { loose.push({ x: P2.x, y: P2.y, list: d.nodes }); placed = true; }   // suelto en cualquier parte
         else if (d.type === 'expr') { loose.push({ x: P2.x, y: P2.y, expr: d.nodes[0] }); placed = true; }
@@ -772,11 +802,67 @@
     function logBtnBadge() { const n = errs.filter(e => e.level === 'error').length; logB.style.color = n ? '#ff8a8a' : ''; logB.lastChild.textContent = 'Registro de salida' + (errs.length ? ' (' + errs.length + ')' : ''); }
     const rr = mk('div', { class: 'rr' }, undoB, mk('hr'), redoB, mk('hr'),
       mk('button', { onclick: ev => popMenu(ev.currentTarget, 'Plantilla (agrega un bloque inicial)', [['Al iniciar (awake)', () => addHat({ k: 'on', event: 'awake', args: [], body: [] })], ['Cada fotograma (update)', () => addHat({ k: 'on', event: 'update', args: [], body: [] })], ['Al pulsar botón', () => addHat({ k: 'on', event: 'press', args: [STR(''), { k: 'var', name: 'jugador' }], body: [] })], ['Función', () => addHat({ k: 'fn', name: 'mi_funcion', params: [], ret: null, body: [] })], ['Variable', () => varModal()]]) }, mk('b', { style: 'font-size:1.6em' }, '👤'), mk('span', {}, 'Plantilla')),
-      mk('button', { onclick: showHelp }, mk('b', { style: 'font-size:1.6em' }, '❓'), mk('span', {}, 'Tutorial')), logB,
+      mk('button', { onclick: showHelp }, mk('b', { style: 'font-size:1.6em' }, '❓'), mk('span', {}, 'Tutorial')), logB, trashB,
       mk('button', { onclick: ev => popMenu(ev.currentTarget, 'Más', [['Ver / editar código', showCode], ['Copiar código', copyCode], ['Ordenar bloques', () => { autoLayout(true); render(); }], ['Ajustar vista', fitView], ['Pantalla completa', () => { try { root.requestFullscreen && root.requestFullscreen(); } catch (e) { } }]]) }, mk('b', { style: 'font-size:1.6em' }, '▦'), mk('span', {}, 'Más')));
     const dbg = mk('button', { class: 'dbg', onclick: () => { runCheck(); setTimeout(() => { if (errs.length) showLog(); else toast('✓ Sin errores ni avisos'); }, 30); } }, mk('b', {}, '🎮'), mk('span', {}, 'Depurar'));
     const zm = mk('div', { class: 'zm' }, mk('button', { onclick: () => zoomBy(1.2) }, '+'), mk('button', { onclick: () => zoomBy(1 / 1.2) }, '−'), mk('button', { onclick: fitView }, '⤢'));
     function addHat(n) { AST.tag(n); const c = toStage(cv.getBoundingClientRect().left + cv.clientWidth * .55, cv.getBoundingClientRect().top + cv.clientHeight * .3); items.push(n); pos.push({ x: Math.round(c.x), y: Math.round(c.y) }); commit(true); }
+
+    /* ---------- papelera ---------- */
+    function updTrashBtn() { trashB.lastChild.textContent = 'Papelera' + (trash.length ? ' (' + trash.length + ')' : ''); }
+    function trashAdd(e) { if (e.t === 'stmts' && !e.nodes.length) return; trash.push(e); updTrashBtn(); }
+    function restoreOne(e) {
+      const c = center();
+      if (e.t === 'hat') { AST.tag(e.hat); items.push(e.hat); pos.push(e.p ? { x: e.p.x, y: e.p.y } : { x: c.x, y: c.y }); }
+      else if (e.t === 'expr') { AST.tag(e.expr); loose.push({ x: c.x, y: c.y, expr: e.expr }); }
+      else { AST.tag(e.nodes); loose.push({ x: c.x, y: c.y, list: e.nodes }); }
+    }
+    function restoreAll() { const n = trash.length; trash.splice(0).forEach(restoreOne); updTrashBtn(); commit(true); if (n) toast('Restaurados ' + n); }
+    function clearAll() {
+      if (!items.length && !loose.length) { toast('No hay bloques'); return; }
+      const n = items.length + loose.length;
+      items.forEach((h, i) => trashAdd({ t: 'hat', hat: h, p: pos[i] })); loose.forEach(l => trashAdd(l.expr ? { t: 'expr', expr: l.expr } : { t: 'stmts', nodes: l.list }));
+      items = []; loose = []; pos = []; sel = null; commit(true); toast('Se enviaron ' + n + ' bloques a la papelera');
+    }
+    function showTrash() {
+      const body = mk('div', { class: 'tr' });
+      const m = modal('Papelera (' + trash.length + ')', body);
+      const draw = () => {
+        body.textContent = ''; m.querySelector('h4 span').textContent = 'Papelera (' + trash.length + ')';
+        body.append(mk('div', { class: 'top2' }, mk('button', { onclick: () => { restoreAll(); draw(); } }, 'Restaurar todos'), mk('button', { onclick: () => { trash.length = 0; updTrashBtn(); draw(); } }, 'Vaciar papelera')));
+        if (!trash.length) { body.append(mk('div', { class: 'lb', style: 'padding:1em 0' }, 'La papelera está vacía. Lo que borres o arrastres aquí se guarda hasta que cierres el editor.')); return; }
+        trash.forEach((e, i) => {
+          const pv = mk('div', { class: 'pv' });
+          try { if (e.t === 'expr') pv.append(expr(e.expr, { o: { x: e.expr }, k: 'x' })); else if (e.t === 'hat') pv.append(stmtEl(e.hat, [], true)); else e.nodes.forEach(n => pv.append(stmtEl(n, [], false))); } catch (er) { pv.append(mk('span', { class: 'lb' }, '(bloque)')); }
+          body.append(mk('div', { class: 'row' }, pv, mk('button', { onclick: () => { const x = trash.splice(i, 1)[0]; restoreOne(x); updTrashBtn(); commit(true); draw(); } }, 'Restaurar'), mk('button', { onclick: () => { trash.splice(i, 1); updTrashBtn(); draw(); } }, '✕')));
+        });
+      };
+      draw();
+    }
+    /* ---------- buscador de entidades / propiedades ---------- */
+    function pickProp(call, mode) { // mode 1 = entidad (clase), 2 = propiedad
+      const PR = CTS.PROPS || []; const classes = [...new Set(PR.map(p => p.c))];
+      let cur = call.args[1] && call.args[1].k === 'str' ? call.args[1].v : '';
+      const body = mk('div', { class: 'pk' }); const q = mk('input', { class: 'q', placeholder: 'Buscar entidad o propiedad (ej. apodo, color, sprite)…', spellcheck: 'false' }); const lst = mk('div', { class: 'lst' });
+      const m = modal('Entidades y propiedades', body); body.append(q, lst);
+      let level = mode === 2 && cur && classes.includes(cur) ? 'props' : 'classes';
+      const setC = c => { call.args[1] = STR(c); AST.tag(call.args[1]); };
+      const draw = () => {
+        lst.textContent = ''; const t = q.value.trim().toLowerCase();
+        const row = (main, sub, f, on) => lst.append(mk('div', { class: 'it' + (on ? ' on' : ''), onclick: f }, mk('span', {}, main), mk('small', {}, sub)));
+        if (t) { // búsqueda global clase › propiedad
+          const hits = PR.filter(p => (esn(p.c) + ' ' + esn(p.p) + ' ' + p.c + ' ' + p.p).toLowerCase().includes(t)).slice(0, 120);
+          hits.forEach(p => row(esn(p.c) + ' › ' + esn(String(p.p).split('.').pop()), p.p, () => { setC(p.c); call.args[2] = STR(p.p); AST.tag(call.args[2]); m.remove(); redraw(); }));
+          if (!hits.length) lst.append(mk('div', { class: 'lb', style: 'padding:.6em' }, 'Sin resultados'));
+          return;
+        }
+        if (level === 'props') {
+          lst.append(mk('div', { class: 'crumb' }, mk('button', { class: 'pm dk', onclick: () => { level = 'classes'; draw(); } }, '‹ Entidades'), mk('b', {}, esn(cur) + '  (' + cur + ')')));
+          PR.filter(p => p.c === cur).forEach(p => row(esn(String(p.p).split('.').pop()), p.p, () => { setC(cur); call.args[2] = STR(p.p); AST.tag(call.args[2]); m.remove(); redraw(); }, call.args[2] && call.args[2].v === p.p));
+        } else classes.forEach(c => row(esn(c), c + ' · ' + PR.filter(p => p.c === c).length + ' propiedades', () => { cur = c; setC(c); if (mode === 1) { m.remove(); redraw(); } else { level = 'props'; draw(); } }, c === cur));
+      };
+      q.addEventListener('input', draw); q.addEventListener('keydown', e => e.stopPropagation()); draw(); setTimeout(() => { try { q.focus(); } catch (e) { } }, 50);
+    }
 
     /* ---------- ventanas ---------- */
     function modal(title, body, btns) { const m = mk('div', { class: 'modal', onclick: e => { if (e.target === m) m.remove(); } }, mk('div', { class: 'box' }, mk('h4', {}, mk('span', {}, title), mk('button', { style: 'background:none;border:0;font-size:1.2em', onclick: () => m.remove() }, '✕')), mk('div', { class: 'bd' }, body), btns ? mk('div', { class: 'row2' }, btns) : null)); root.append(m); return m; }
@@ -806,21 +892,25 @@
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pointers.size === 2) { const [a, b] = [...pointers.values()]; gest = { type: 'pinch', d: Math.hypot(a.x - b.x, a.y - b.y) }; return; }
       gest = { type: 'pan', sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y, moved: false };
+      clearTimeout(lpT); if (e.pointerType !== 'mouse') { const px = e.clientX, py = e.clientY; lpT = setTimeout(() => { if (gest && gest.type === 'pan' && !gest.moved && pointers.size === 1) { gest.moved = true; canvasMenu(px, py); } }, 550); }
     });
+    let lpT = 0;
+    function canvasMenu(x, y) { popMenu({ getBoundingClientRect: () => ({ left: x, top: y, right: x, bottom: y, width: 0, height: 0 }) }, 'Lienzo', [['Borrar todo', clearAll], ['Ordenar bloques', () => { autoLayout(true); render(); }], ['Restaurar todos (papelera)', restoreAll], ['Abrir papelera', showTrash]]); }
+    cv.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('.sb,.eb,.tb,.notes,input,select,button,textarea')) return; e.preventDefault(); canvasMenu(e.clientX, e.clientY); });
     addEventListener('pointermove', e => {
       if (!pointers.has(e.pointerId)) return; pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (!gest) return;
       if (gest.type === 'pinch' && pointers.size >= 2) { const [a, b] = [...pointers.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); zoomBy(d / gest.d, (a.x + b.x) / 2, (a.y + b.y) / 2); gest.d = d; return; }
-      if (gest.type === 'pan') { const dx = e.clientX - gest.sx, dy = e.clientY - gest.sy; if (Math.abs(dx) + Math.abs(dy) > 4) gest.moved = true; if (gest.moved) { view.x = gest.vx + dx; view.y = gest.vy + dy; applyView(); placeTb(); } }
+      if (gest.type === 'pan') { const dx = e.clientX - gest.sx, dy = e.clientY - gest.sy; if (Math.abs(dx) + Math.abs(dy) > 6) { gest.moved = true; clearTimeout(lpT); } if (gest.moved) { view.x = gest.vx + dx; view.y = gest.vy + dy; applyView(); placeTb(); } }
     });
-    const up = e => { if (!pointers.has(e.pointerId)) return; pointers.delete(e.pointerId); if (gest && gest.type === 'pan' && !gest.moved) { selectNode(null); pendingSlot = null; if (!pinned) setPal(false); dd1.style.display = dd2.style.display = 'none'; s1.classList.remove('on'); s2.classList.remove('on'); } if (!pointers.size) gest = null; };
+    const up = e => { if (!pointers.has(e.pointerId)) return; clearTimeout(lpT); pointers.delete(e.pointerId); if (gest && gest.type === 'pan' && !gest.moved) { selectNode(null); pendingSlot = null; if (!pinned) setPal(false); dd1.style.display = dd2.style.display = 'none'; s1.classList.remove('on'); s2.classList.remove('on'); } if (!pointers.size) gest = null; };
     addEventListener('pointerup', up); addEventListener('pointercancel', up);
     cv.addEventListener('wheel', e => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX, e.clientY); }, { passive: false });
 
     /* ---------- montaje y cierre ---------- */
     const rotMsg = mk('div', { class: 'rot' }, 'Gira el teléfono a horizontal para usar el editor de bloques.');
-    const chkOri = () => root.classList.toggle('portrait', innerHeight > innerWidth * 1.05 && innerWidth < 800);
+    const chkOri = () => { root.classList.toggle('portrait', innerHeight > innerWidth * 1.05 && innerWidth < 800); root.classList.toggle('mob', innerHeight < 560 || (matchMedia && matchMedia('(pointer:coarse)').matches)); };
     const onResize = () => chkOri(); addEventListener('resize', onResize); chkOri();
-    root.append(cv, hint, pal, topr, rr, dbg, zm, xb, rotMsg);
+    root.append(cv, hint, pal, topr, rr, dbg, zm, bin, xb, rotMsg);
     root.addEventListener('touchmove', e => { if (drag) e.preventDefault(); }, { passive: false });
     const bodyOv = document.body.style.overflow; document.body.style.overflow = 'hidden';
     document.body.append(root); try { root.requestFullscreen && root.requestFullscreen().catch(() => { }); } catch (e) { }
