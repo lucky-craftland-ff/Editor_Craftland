@@ -185,3 +185,15 @@ Botón «🧩 Bloques (pantalla completa)» en las pestañas de Script (plantill
 - Bloques: panel derecho entre la X y Depurar sin solaparse (con scroll si no cabe); zoom separado de Depurar; X más a la derecha; paleta separada del borde y botones más grandes en móvil; el scroll vertical del panel de bloques ya no suelta un bloque (solo un toque corto lo agrega).
 - HUD multi-selección: los valores (columnas, separación, escala, «mover posiciones») se conservan; sección «Coordenadas de la selección» (X, Y, W, H del conjunto; cada widget conserva su posición relativa); en la jerarquía puedes arrastrar toda la selección para hacerla hija de otra entidad (límite `MAX_HIJOS = 200` en `js/editor.js`).
 - Guardado: los scripts de un grafo se reparten en columnas (Fn hacia la izquierda, eventos hacia la derecha, 6 filas por columna, 1800 de ancho). Ajustable: `CTS.LAYOUT = {rows, colW, rowH}` o `localStorage.cts_rows`.
+
+## Ronda 5
+
+- **Plantillas guardadas**: en el editor de bloques, `Plantilla → 📂 Plantillas guardadas…` agrega el script de una plantilla (BlockTemplate o HudTemplate) al script abierto. En el editor visual del HUD, el botón 📂 inserta la interfaz de un HudTemplate como hijo de la selección. Fuentes: biblioteca del repositorio o archivo subido (.zip/.bytes).
+- **Editor de bloques**: el espacio vacío dentro de un script ahora permite mover la vista; los scripts (Fn y eventos) se agarran desde el pie y el borde izquierdo; barra de desplazamiento de la paleta rediseñada; bloque «Color» con paleta; los tipos se normalizan (Cadena = String = Text, etc.) al comprobar compatibilidad de ranuras.
+- **Cambio de editor**: botón en la barra superior para pasar entre el editor visual del HUD y el de bloques (HUD de plantilla). El botón «🧩 Bloques (pantalla completa)» usa el mismo estilo que «🖼 Editor visual».
+- **HUD**: el estado apagado (👁) se conserva; todos los widgets pueden tener hijos; máximo 5 niveles sin contar el padre principal.
+- **Script cliente**: un HUD que sólo trae script de cliente se importa con el script en «Script Cliente» y se exporta sin gráfico de bloque.
+- **Páginas externas** agrupadas en un menú: Item IDs, Procesador .bytes, Pixel Art.
+- `tools/pixel-art/`: generador de pixel art dividido en archivos (usa `js/core.js`).
+- `tools/aprendiz/`: herramienta oculta (sin enlaces) que aprende bloques desde .zip/.bytes y los guarda en el mismo almacenamiento del Taller; muestra si ya existen, con registro, código editable y selección manual o automática.
+- Se quitó el botón «Aprender .bytes».

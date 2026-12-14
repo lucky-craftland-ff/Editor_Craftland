@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pixel Art para Craftland</title>
+<link rel="stylesheet" href="css/styles.css"></head><body>
+<header><h1>Pixel Art para Craftland</h1><small>imagen → plantilla HUD o Fn de script</small></header>
+<main>
+<aside>
+ <div class="card"><h2>1 · Imagen</h2>
+  <div class="drop"><input type="file" id="file" accept="image/*"><label for="file">Elegir imagen</label><div style="font-size:12px;margin-top:4px">o arrastra / pega (Ctrl+V) una imagen aquí</div></div>
+  <div class="row" style="margin-top:8px"><button id="blank">Lienzo en blanco</button></div>
+  <div class="row"><div><label>Ancho</label><input type="number" id="w" value="32" min="2" max="128"></div><div><label>Alto</label><input type="number" id="h" value="32" min="2" max="128"></div></div>
+  <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="lock" checked> Mantener proporción</label>
+  <label>Ajuste</label><select id="fit"><option value="contain">Contener</option><option value="cover">Rellenar</option><option value="stretch">Estirar</option></select>
+  <label>Colores máximos: <b id="ncv">16</b></label><input type="range" id="ncol" min="2" max="64" value="16">
+  <label>Umbral de transparencia: <b id="acv">128</b></label><input type="range" id="alpha" min="1" max="255" value="128">
+  <button id="fitbtn" style="width:100%;margin-top:10px">Reducir hasta que quepa en 200 widgets</button>
+ </div>
+ <div class="card"><h2>2 · Salida</h2>
+  <label>Nombre de la plantilla</label><input type="text" id="name" value="Pixel Art">
+  <label>Tamaño de cada píxel (unidades del HUD)</label><input type="number" id="px" value="8" min="1" max="60">
+  <div class="outs" style="margin-top:12px">
+   <button class="primary" id="bhud">Plantilla HUD (widgets fijos)</button><small>Cada bloque de color es un widget. Máximo 200.</small>
+   <button class="primary" id="bhs">Plantilla HUD que dibuja con script</button><small>HUD vacío + script que crea el dibujo. Sin límite de 200.</small>
+   <button class="primary" id="bfn">Plantilla de script con la Fn</button><small>Solo la Fn «Pixel Art»; tú la llamas con tu HUD.</small>
+   <button id="copy">Copiar el código de la Fn</button>
+  </div>
+ </div>
+</aside>
+<section>
+ <div class="card"><h2>Vista y edición</h2>
+  <div class="tools"><button class="tool on" data-t="pen">Lápiz</button><button class="tool" data-t="erase">Borrador</button><button class="tool" data-t="fill">Rellenar</button><button class="tool" data-t="pick">Cuentagotas</button>
+   <label style="display:flex;gap:6px;align-items:center;margin:0 0 0 auto"><input type="checkbox" id="grid" checked> Cuadrícula</label></div>
+  <div style="display:flex;gap:8px;align-items:center"><input type="color" id="colpick" value="#000000" style="width:44px;height:34px;border:0;background:none;padding:0"><span style="color:var(--mut);font-size:13px">Cambia el color seleccionado de la paleta</span></div>
+  <div id="pal"></div>
+  <div id="cvwrap"><canvas id="cv" width="320" height="320"></canvas></div>
+  <div id="stats" style="margin-top:10px"></div>
+ </div>
+</section>
+</main><div id="toast"></div>
+<script src="../../js/core.js"></script>
+<script src="js/imagen.js"></script>
+<script src="js/codigo.js"></script>
+<script src="js/plantillas.js"></script>
+<script src="js/ui.js"></script>
+</body></html>

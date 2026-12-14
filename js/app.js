@@ -276,7 +276,7 @@ function clientBanErrors(text,contents){
   if(hits.has('GetEntityOwner')){const ln=ls.findIndex(l=>/GetEntityOwner/.test(l))+1||1;out.push({line:ln,level:'error',msg:'«Obtener propietario» (GetEntityOwner) no funciona en el Script Cliente; recibe al dueño como parámetro de la Fn (p. ej. Dueño) desde un botón.'})}
   return out;
 }
-function hudCodeEff(){const c=S.hud.code||'';return((S.hud.clientCode||'').trim()&&!c.split('\n').some(l=>l.trim()&&l.trim()[0]!=='#'))?'fn `Script del Bloqu`():\n    pass\n':c}
+function hudCodeEff(){return S.hud.code||''}
 function checkHud(){
   const pw=CTS.parseWidgets(S.hud.widgets);const out={errors:[...pw.errors.filter(e=>e.level==='error')],warnings:pw.errors.filter(e=>e.level==='warning'),pw,cp:null,ui:true};
   let ids=null;if(pw.roots&&pw.roots.length&&!out.errors.length){CTS.layout(pw.roots);ids=widgetIdMap(pw.roots)}
@@ -308,15 +308,16 @@ async function buildHud(){
   // recompilar con el graphId real (los eventos de botón lo llevan dentro)
   const r2=compileScript(hudCodeEff(),{enc:S.enc.hud,widgets:c.ids,graphId:gid});
   const graph=['o',[['id',['s',gid]],['declare',['i',0]],['lastEditTime',['s',String(Math.floor(Date.now()/1000))]],['graphVarDefines',['a',r2.cp.gdefs]],['contents',['a',r2.cp.contents]],['canvas',['o',[['positionX',['f',-1200]],['positionY',['f',-300]],['scale',['f',0.2]]]]]]];
-  let graphs=[graph],graphIds=[gid],rcw=[];
+  let graphs=[graph],graphIds=[gid],rcw=[],gidMain=gid;
   if((S.hud.clientCode||'').trim()){
     const cgid='GR_'+CTS.uuid();const rc=compileScript(S.hud.clientCode,{enc:S.enc.hud,widgets:c.ids,graphId:cgid});
     const cg=['o',[['id',['s',cgid]],['declare',['i',CTS.CLIENT_DECLARE]],['lastEditTime',['s',String(Math.floor(Date.now()/1000))]],['graphVarDefines',['a',rc.cp.gdefs]],['contents',['a',rc.cp.contents]],['canvas',['o',[['positionX',['f',-1200]],['positionY',['f',-300]],['scale',['f',0.2]]]]]]];
-    graphs=[cg,graph];graphIds=[cgid,gid];rcw=rc.warnings}
+    graphs=[cg,graph];graphIds=[cgid,gid];rcw=rc.warnings;
+    if(!r2.cp.contents.length){graphs=[cg];graphIds=[cgid];gidMain=cgid}}
   const top=[['version',['i',1]],['graphs',['a',graphs]]];
   const cover=S.hud.cover||await defaultCover(S.hud.name,HUD_SIZE[0],HUD_SIZE[1],true);
   const guid=CTS.uuid();
-  const td=await CTS.buildTemplateData({kind:'hud',guid,name:S.hud.name,cover,graphTop:top,treeBytes:enc.bytes,hudId:meta.hudId||2,nxt:enc.nxt,nwidgets:enc.flat.length,graphId:gid,graphIds});
+  const td=await CTS.buildTemplateData({kind:'hud',guid,name:S.hud.name,cover,graphTop:top,treeBytes:enc.bytes,hudId:meta.hudId||2,nxt:enc.nxt,nwidgets:enc.flat.length,graphId:gidMain,graphIds});
   const zip=await CTS.zipTemplate('hud',guid,td,cover);return{zip,errors:[],warnings:[...c.warnings,...r2.warnings,...c.clientWarnings,...rcw],guid};
 }
 /* ---------- importar ---------- */
@@ -380,7 +381,7 @@ function loadTemplate(t){
   const top=CTS.parseGraph(t.graphBytes);
   const gk=top.find(([k])=>k==='graphs'||k==='graph')[1];const glist=gk[0]==='a'?gk[1]:[gk];
   const declOf=g=>{const d=g[1].find(([k])=>k==='declare');return d?Number(d[1][1]):0};
-  const cgraph=glist.find(g=>declOf(g)===CTS.CLIENT_DECLARE);const graph=glist.find(g=>declOf(g)!==CTS.CLIENT_DECLARE)||glist[0];
+  const cgraph=glist.find(g=>declOf(g)===CTS.CLIENT_DECLARE);const graph=glist.find(g=>declOf(g)!==CTS.CLIENT_DECLARE)||glist[0];const soloCliente=t.kind==='hud'&&!!cgraph&&cgraph===graph;
   const added=learnBlocks(graph);
   const hasByte=JSON.stringify(graph,(k,x)=>typeof x==='bigint'?String(x):x).includes('"x10"');
   const enc=hasByte?'byte':'l';
@@ -395,7 +396,7 @@ function loadTemplate(t){
     if(cdec.unknown)dec.unknown=[...dec.unknown,...cdec.unknown]}
   const coverBytes=t.cover;
   if(t.kind==='hud'){
-    S.hud=Object.assign(S.hud,{name:t.name,widgets:CTS.widgetsToText(decoded.roots,decoded.meta),code:dec.text,clientCode:cdec?cdec.text:'',cover:coverBytes,meta:{nextId:decoded.meta.nextId},noScript:false,safe:{graphTop:top,f12:t.f12,f4:t.f4,fid:fid.level}});S.enc.hud=enc;S.tab='hud';
+    S.hud=Object.assign(S.hud,{name:t.name,widgets:CTS.widgetsToText(decoded.roots,decoded.meta),code:soloCliente?'# (sin script de HUD)\n':dec.text,clientCode:soloCliente?dec.text:(cdec?cdec.text:''),soloCliente,cover:coverBytes,meta:{nextId:decoded.meta.nextId},noScript:false,safe:{graphTop:top,f12:t.f12,f4:t.f4,fid:fid.level}});S.enc.hud=enc;S.tab='hud';
   }else{
     S.script=Object.assign(S.script,{name:t.name,desc:t.desc,code:dec.text,cover:coverBytes,safe:{graphTop:top,fid:fid.level}});S.enc.script=enc;S.tab='script';
   }
@@ -403,7 +404,40 @@ function loadTemplate(t){
   const msgs=[fid.msg];if(added.length)msgs.push('Bloques nuevos aprendidos: '+added.join(', '));if(dec.unknown.length)msgs.push('Bloques desconocidos: '+dec.unknown.join(', '));
   toast(msgs.join(' · '),fid.level==='bad'?'warn':'ok');
 }
-G.CTSApp={S:()=>S,save,load,el,$,$$,toast,download,safeName,fileToPng,defaultCover,bytesToUrl,STARTERS,SCRIPT_SIZE,HUD_SIZE,compileScript,checkHud,buildScript,buildHud,importZip,fidelity,fidelityWith,set:(s)=>{S=s},DEFAULT_HUD_WIDGETS,DEFAULT_HUD_CODE,PANEL_WIDGETS,PANEL_CLIENT};
+/* ---------- plantillas guardadas (extraer sin cargar) ---------- */
+function extractTemplate(t){
+  if(t.kind==='object')throw new Error('es una plantilla de objetos');
+  const out={kind:t.kind,name:t.name||'',widgets:'',code:'',clientCode:''};let widgetPath=null;
+  if(t.f12){const d=CTS.decodeTree(t.f12);d.meta.name=t.name;CTS.layout(d.roots);widgetPath={};const walk=n=>{widgetPath[n.id]=n.path.join('/');n.kids.forEach(walk)};d.roots.forEach(walk);out.widgets=CTS.widgetsToText(d.roots,d.meta)}
+  if(t.graphBytes){
+    const top=CTS.parseGraph(t.graphBytes);const gk=top.find(([k])=>k==='graphs'||k==='graph')[1];const glist=gk[0]==='a'?gk[1]:[gk];
+    const declOf=g=>{const d=g[1].find(([k])=>k==='declare');return d?Number(d[1][1]):0};
+    for(const g of glist){learnBlocks(g);const dec=CTS.decompileGraph(g,{widgetPath});if(declOf(g)===CTS.CLIENT_DECLARE)out.clientCode+=dec.text;else out.code+=dec.text}
+  }
+  return out;
+}
+async function templatesFromBytes(bytes){return(bytes[0]===0x50&&bytes[1]===0x4B)?CTS.readTemplates(bytes):[CTS.readTemplateRaw(bytes,null)]}
+function pickSaved(host,kinds,onPick){
+  const T={hud:'HUDs',script:'Scripts'};let cur=kinds[0];
+  const box=el('div',{class:'ps-box'});const list=el('div',{class:'ps-list'});
+  const back=el('div',{class:'ps-back',style:'position:absolute;inset:0;z-index:2147483000;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center'},box);
+  back.addEventListener('pointerdown',e=>{if(e.target===back)back.remove()});
+  box.style.cssText='background:#1c1c26;color:#eee;width:min(92%,34em);max-height:86%;display:flex;flex-direction:column;border-radius:.5em;padding:1em;font-size:16px';
+  list.style.cssText='overflow:auto;flex:1;min-height:6em;display:grid;grid-template-columns:repeat(auto-fill,minmax(9em,1fr));gap:.6em;margin:.6em 0';
+  const done=async(bytes)=>{try{let ts=await templatesFromBytes(bytes);ts=ts.filter(x=>x.kind!=='object');if(!ts.length){toast('No hay HUD ni script en ese archivo','err');return}let t=ts[0];if(ts.length>1){t=await pickTemplate(ts);if(!t)return}back.remove();onPick(extractTemplate(t))}catch(e){toast('No se pudo leer: '+e.message,'err')}};
+  const show=async()=>{
+    list.innerHTML='';list.append(el('div',{style:'opacity:.7;grid-column:1/-1'},'Cargando…'));
+    let items=[];try{items=window.CTS_LIBRARY_API?await CTS_LIBRARY_API.list(cur):[]}catch(e){}
+    list.innerHTML='';if(!items.length)list.append(el('div',{style:'opacity:.7;grid-column:1/-1'},'No hay plantillas guardadas aquí. Puedes subir un archivo.'));
+    items.forEach(it=>list.append(el('button',{style:'background:#2a2a38;border:1px solid #444;border-radius:.4em;color:#eee;padding:.4em;text-align:center;cursor:pointer',onclick:async()=>{try{await done(await CTS_LIBRARY_API.bytes(cur,it.item))}catch(e){toast('No se pudo cargar: '+e.message,'err')}}},it.cover?el('img',{src:it.cover,style:'width:100%;border-radius:.3em;display:block;margin-bottom:.3em'}):el('div',{style:'height:4em;opacity:.5'},'Sin portada'),el('small',{},it.name))));
+  };
+  const tabs=el('div',{style:'display:flex;gap:.4em'},kinds.map(k=>el('button',{style:'flex:1;padding:.5em;border:0;border-radius:.3em;background:'+(k===cur?'#f5b400':'#333')+';color:'+(k===cur?'#111':'#eee'),onclick:e=>{cur=k;[...tabs.children].forEach((b,i)=>{b.style.background=kinds[i]===cur?'#f5b400':'#333';b.style.color=kinds[i]===cur?'#111':'#eee'});show()}},T[k])));
+  const up=el('input',{type:'file',accept:'.zip,.bytes',style:'display:none'});up.addEventListener('change',async()=>{const f=up.files[0];if(f)await done(new Uint8Array(await f.arrayBuffer()))});
+  box.append(el('h3',{style:'margin:0 0 .5em'},'Plantillas guardadas'),kinds.length>1?tabs:null,list,el('div',{style:'display:flex;gap:.5em'},el('button',{style:'flex:1;padding:.6em;border:0;border-radius:.3em;background:#444;color:#eee',onclick:()=>up.click()},'Subir archivo…'),el('button',{style:'flex:1;padding:.6em;border:0;border-radius:.3em;background:#444;color:#eee',onclick:()=>back.remove()},'Cerrar')),up);
+  host.append(back);show();
+}
+
+G.CTSApp={pickSaved,extractTemplate,S:()=>S,save,load,el,$,$$,toast,download,safeName,fileToPng,defaultCover,bytesToUrl,STARTERS,SCRIPT_SIZE,HUD_SIZE,compileScript,checkHud,buildScript,buildHud,importZip,fidelity,fidelityWith,set:(s)=>{S=s},DEFAULT_HUD_WIDGETS,DEFAULT_HUD_CODE,PANEL_WIDGETS,PANEL_CLIENT};
 })(window);
 
 /* ===== interfaz ===== */
@@ -500,7 +534,7 @@ function textToRows(text){return text.replace(/\r\n?/g,'\n').split('\n').map(l=>
 function rowsToText(rows){return rows.map(r=>'    '.repeat(r.ind)+r.text).join('\n')+'\n'}
 /* editor de bloques en pantalla completa (js/blocks.js) */
 function widgetPaths(text){try{const out=[];(function w(l,pre){(l||[]).forEach(n=>{const p=pre?pre+'/'+n.name:n.name;out.push(p);w(n.kids||n.children,p)})})(CTS.parseWidgets(text).roots,'');return out}catch(e){return[]}}
-function openBlocks(scripts,start,after){if(!window.CTSBlocks){toast('El editor de bloques no cargó','err');return}CTSBlocks.open({scripts,start:start||0,widgets:scripts.widgets,onClose:()=>{after&&after()}})}
+function openBlocks(scripts,start,after){if(!window.CTSBlocks){toast('El editor de bloques no cargó','err');return}CTSBlocks.open({scripts,start:start||0,widgets:scripts.widgets,switchTo:scripts.switchTo,onClose:()=>{after&&after()}})}
 function blockEditor(get,set,onChange,errs){
   let rows=textToRows(get());const box=el('div',{class:'blocks'});
   const commit=()=>{set(rowsToText(rows));onChange&&onChange();draw()};
@@ -588,7 +622,7 @@ function viewScript(){
   const openBl=()=>openBlocks([{group:'Script',label:S.name||'Plantilla',get:()=>S.code,set:v=>{S.code=v;save()},check:t=>{const r=A.compileScript(t,{enc:St.enc.script});return [...r.errors,...r.warnings]}}],0,()=>{S.mode='code';save();render()});
   const mk=()=>codeEditor(()=>S.code,v=>{S.code=v;save()},null,()=>errsCache);
   editor=mk();const edHolder=el('div',{class:'edholder'},editor);
-  const modeBtns=el('div',{class:'seg'},['code','blocks'].map(m=>el('button',{class:S.mode===m?'on':'',onclick:()=>{if(m==='blocks'){openBl();return}S.mode=m;save();render()}},m==='code'?'Código':'🧩 Bloques (pantalla completa)')));
+  const modeBtns=el('button',{class:'primary',onclick:()=>openBl()},'🧩 Bloques (pantalla completa)');
   const bar=el('div',{class:'bar'},modeBtns,startSel,el('button',{onclick:()=>catalogPicker(t=>{if(S.mode==='blocks'){S.code=S.code.replace(/\n*$/,'\n')+'    '+t+'\n';save();render()}else editor.insert&&editor.insert(t)})},'＋ Bloque'),
     el('button',{class:'ghost',onclick:()=>{const r=check();toast(r.errors.length?r.errors.length+' error(es)':'Código correcto','ok')}},'Validar'));
   const safeRow=S.safe&&S.safe.fid!=='exact'?el('label',{class:'safe'},el('input',{type:'checkbox',checked:!!S.useSafe,onchange:e=>{S.useSafe=e.target.checked;save()}}),' Modo seguro: exportar el contenido original sin recompilar (solo cambian nombre y portada)'):null;
@@ -651,8 +685,9 @@ function viewHud(){
     if(c.pw&&c.pw.roots)drawPreview(canvas,c.pw.roots);return c;
   };
   const sub=el('div',{class:'seg'},[['ui','Interfaz (widgets)'],['code','Script'],['client','Script Cliente']].map(([k,t])=>el('button',{class:S.sub===k?'on':'',onclick:()=>{S.sub=k;save();render()}},t)));
-  const openBlH=()=>{const sc=[{group:'Script HUD',label:S.name||'HUD',get:()=>S.code,set:v=>{S.code=v;save()},check:t=>{const c=A.checkHud();return [...c.codeErrors,...c.codeWarnings]},client:{get:()=>S.clientCode||'',set:v=>{S.clientCode=v;save()},check:t=>{const c=A.checkHud();return [...c.clientErrors,...c.clientWarnings]}}}];sc.widgets=widgetPaths(S.widgets);openBlocks(sc,0,()=>render())};
-  const modeBtns=el('div',{class:'seg'},['code','blocks'].map(m=>el('button',{class:S.mode==='code'&&m==='code'?'on':'',onclick:()=>{if(m==='blocks'){openBlH();return}S.mode=m;save();render()}},m==='code'?'Código':'🧩 Bloques (pantalla completa)')));
+  const openBlH=()=>{const sc=[{group:'Script HUD',label:S.name||'HUD',get:()=>S.code,set:v=>{S.code=v;save()},check:t=>{const c=A.checkHud();return [...c.codeErrors,...c.codeWarnings]},client:{get:()=>S.clientCode||'',set:v=>{S.clientCode=v;save()},check:t=>{const c=A.checkHud();return [...c.clientErrors,...c.clientWarnings]}}}];sc.widgets=widgetPaths(S.widgets);sc.switchTo={label:'🖼 Editor HUD',fn:()=>openUiH()};openBlocks(sc,0,()=>render())};
+  const openUiH=()=>CTSEditor.open({text:S.widgets,onChange:t=>{S.widgets=t;save()},onClose:()=>render(),switchTo:{label:'🧩 Bloques',fn:()=>openBlH()}});
+  const modeBtns=el('button',{class:'primary',onclick:()=>openBlH()},'🧩 Bloques (pantalla completa)');
   const mkUi=()=>codeEditor(()=>S.widgets,v=>{S.widgets=v;save()},null,()=>errsUi);
   const mkCode=()=>S.sub==='client'?codeEditor(()=>S.clientCode||'',v=>{S.clientCode=v;save()},null,()=>errsCli):codeEditor(()=>S.code,v=>{S.code=v;save()},null,()=>errsCode);
   uiEd=mkUi();codeEd=mkCode();
@@ -662,9 +697,9 @@ function viewHud(){
     S.sub!=='ui'?el('button',{onclick:()=>catalogPicker(t=>{if(S.sub==='client'){codeEd.insert&&codeEd.insert(t);return}if(S.mode==='blocks'){S.code=S.code.replace(/\n*$/,'\n')+'    '+t+'\n';save();render()}else codeEd.insert&&codeEd.insert(t)},{client:S.sub==='client'})},'＋ Bloque'):
       el('select',{onchange:e=>{const v=e.target.value;if(!v)return;const lines={container:'container Nombre pos=0,0 size=100,100',image:'image Nombre pos=0,0 size=100,100 color=#FFFFFF sprite=T_34_M_WS_ICON_SQUARE',label:'label Nombre pos=0,0 size=200,30 text="Texto" font=20 align=center color=#FFFFFF',button:'button Nombre pos=0,0 size=120,50 color=#FFFFFF01'};uiEd.insert&&uiEd.insert(lines[v]);e.target.value=''}},el('option',{value:''},'＋ Widget…'),['container','image','label','button'].map(k=>el('option',{value:k},k))),
     S.sub==='client'?el('button',{class:'ghost',onclick:()=>{if((S.clientCode||'').trim()&&!confirm('Esto reemplaza la interfaz, el script y el Script Cliente actuales por el ejemplo «Panel Hacker». ¿Continuar?'))return;S.name='Panel Hacker';S.widgets=A.PANEL_WIDGETS;S.code="# (sin script de HUD)\n";S.clientCode=A.PANEL_CLIENT;save();render()}},'Cargar ejemplo Panel Hacker'):null,
-    S.sub==='ui'?el('button',{class:'primary',onclick:()=>CTSEditor.open({text:S.widgets,onChange:t=>{S.widgets=t;save()},onClose:()=>render()})},'🖼 Editor visual (pantalla completa)'):null,
+    S.sub==='ui'?el('button',{class:'primary',onclick:()=>openUiH()},'🖼 Editor visual (pantalla completa)'):null,
     el('button',{class:'ghost',onclick:()=>{const c=check();toast(c.errors.length+c.codeErrors.length+c.clientErrors.length?'Hay errores':'Todo correcto','ok')}},'Validar'));
-  const cliNote=S.sub==='client'?el('div',{class:'banner warn'},'Script Cliente: se exporta como un segundo script (declare 12) dentro del mismo HUD. Para que los bloques «Cliente» funcionen, el HUD debe crearse desde el apartado «Script Cliente» del juego (importa esta plantilla desde ahí). Se inicia con un botón: la Fn recibe al dueño como parámetro y se llama desde «on press». «Obtener propietario» y «Bucle de cada elemento» no existen en Cliente, y el Script del Bloque queda inutilizable.'):null;
+  const cliNote=null;
   const safeRow=S.safe&&S.safe.fid!=='exact'?el('label',{class:'safe'},el('input',{type:'checkbox',checked:!!S.useSafe,onchange:e=>{S.useSafe=e.target.checked;save()}}),' Modo seguro: exportar el script original sin recompilar (la interfaz sí se reconstruye)'):null;
   const noRow=el('label',{class:'safe'},el('input',{type:'checkbox',checked:!!S.noScript,onchange:e=>{S.noScript=e.target.checked;save();render()}}),' HUD sin script: exportar solo la interfaz (sin script ni enlace). Útil para HUDs que no llevan lógica; el juego los importa igual.');
   const gen=el('button',{class:'primary big',onclick:async()=>{
@@ -677,7 +712,7 @@ function viewHud(){
       if(r.errors.length){check();toast('Corrige '+r.errors.length+' error(es) antes de generar','err');return}
       download(safeName(S.name)+'.zip',r.zip,'application/zip');toast('«'+safeName(S.name)+'.zip» generado','ok')}catch(e){toast('Error: '+e.message,'err')}finally{busy=false}}},'Generar plantilla HUD .zip');
   const left=el('div',{class:'card'},bar,cliNote,noRow,safeRow,edHolder,prob,gen);
-  const right=el('div',{class:'card prev'},el('h4',{},'Vista previa (aproximada)'),canvas,el('small',{class:'muted'},'Los botones se dibujan con borde punteado. Los iconos (sprites) del juego se muestran como rectángulos de color.'));
+  const right=el('div',{class:'card prev'},el('h4',{},'Vista previa (aproximada)'),canvas);
   root.append(meta,el('div',{class:'two'},left,right));
   setTimeout(check,0);edHolder.addEventListener('input',()=>{clearTimeout(check.t);check.t=setTimeout(check,300)});
   addEventListener('resize',()=>check.t=setTimeout(check,150),{once:true});
@@ -704,8 +739,8 @@ function viewCatalog(){
     CTS.CUSTOM=CTS.CUSTOM||{};CTS.CUSTOM[n]={kind:f.kind.value,ret:f.kind.value==='expr'?f.ret.value:null,bodies:f.kind.value==='expr'?-1:parseInt(f.bodies.value||'1',10)||1,hasValues:ps.length>0,params:ps,variadic:false,top:false,n:1,cat:'Mis bloques',desc:f.desc.value||'Bloque propio'};St.custom=CTS.CUSTOM;save();toast('Bloque «'+n+'» agregado','ok');f.name.value='';f.params.value='';draw()}},'Agregar al catálogo');
   const exp=el('div',{class:'btns'},el('button',{class:'ghost',onclick:()=>download('mis-bloques.json',new TextEncoder().encode(JSON.stringify(CTS.CUSTOM||{},null,1)),'application/json')},'Exportar mis bloques'),
     el('label',{class:'btn ghost'},'Importar mis bloques…',el('input',{type:'file',accept:'.json',hidden:true,onchange:async e=>{const t=await e.target.files[0].text();try{Object.assign(CTS.CUSTOM=CTS.CUSTOM||{},JSON.parse(t));St.custom=CTS.CUSTOM;save();draw();toast('Bloques importados','ok')}catch(x){toast('JSON inválido','err')}}})));
-  root.append(el('div',{class:'card'},el('h3',{},'Catálogo de bloques y propiedades'),el('p',{class:'muted'},'Se generó con los bloques de tus plantillas ('+Object.keys(CTS.BLOCKS).length+' bloques, '+CTS.PROPS.length+' propiedades). Puedes agregar bloques nuevos con sus propiedades.'),q,list),
-    el('div',{class:'card'},el('h3',{},'Agregar un bloque propio'),el('p',{class:'muted'},'Describe cómo se guarda el bloque (mira un ejemplo en el manual, sección «Bloques propios»). Se guarda en este navegador y puedes exportarlo.'),
+  root.append(el('div',{class:'card'},el('h3',{},'Catálogo de bloques y propiedades'),el('p',{class:'muted'},Object.keys(CTS.BLOCKS).length+' bloques, '+CTS.PROPS.length+' propiedades.'),q,list),
+    el('div',{class:'card'},el('h3',{},'Agregar un bloque propio'),el('p',{class:'muted'},'Se guarda en este navegador.'),
       el('label',{},'Nombre (typeName)',f.name),el('label',{},'Tipo',f.kind),el('label',{},'Tipo que devuelve (si es expresión)',f.ret),el('label',{},'Cantidad de cuerpos internos (instrucciones)',f.bodies),el('label',{},'Parámetros',f.params),el('label',{},'Descripción',f.desc),add,exp));
   draw();return root;
 }
@@ -723,17 +758,6 @@ async function openMapFile(file){
 }
 G.CTS_LIBRARY_OPEN_MAP=openMapFile;
 G.CTS_LIBRARY_SAVE_MAP=async function(){if(!MAP){toast('Primero carga un mapa','err');return}const requested=window.prompt('Número de ranura para guardar el mapa (1–99):',String(MAP.slot));if(requested===null)return;const n=Number(requested.trim());if(!/^\d+$/.test(requested.trim())||!Number.isInteger(n)||n<1||n>99){toast('Introduce un número entre 1 y 99','err');return}try{const zip=await MAPS.save(MAP,n);download(safeName(MAP.fileName.replace(/\.zip$/i,''))+' (ranura '+n+').zip',zip,'application/zip');toast('Mapa guardado en la ranura '+n,'ok')}catch(e){toast('Error al guardar: '+e.message,'err')}};
-async function learnFromFile(file){
-  try{const bytes=new Uint8Array(await file.arrayBuffer());let gz=null;
-    if(bytes[0]===0x1f&&bytes[1]===0x8b)gz=bytes;
-    else{const F=CTS.fields(bytes);const a=F.find(x=>x.f===1);if(a){const g=CTS.fields(a.pl).find(x=>x.f===1);if(g&&g.pl[0]===0x1f)gz=g.pl}
-      if(!gz){const b=F.find(x=>x.f===5);if(b){const g=CTS.fields(b.pl).find(x=>x.f===1);if(g)gz=g.pl}}}
-    if(!gz)throw new Error('no reconozco el formato (esperaba un .bytes de Craftland con grafo)');
-    const top=CTS.parseGraph(CTS.gunzip(gz));const gk=top.find(([k])=>k==='graphs'||k==='graph');const gs=gk[1][0]==='a'?gk[1][1]:[gk[1]];
-    CTS.CUSTOM=CTS.CUSTOM||{};let n=0;for(const g of gs)n+=CTS.learnBlocks(g,CTS.CUSTOM,'Aprendidos de '+file.name).length;
-    A.S().custom=CTS.CUSTOM;save();toast(n?n+' bloque(s) nuevo(s) agregados al catálogo':'No había bloques nuevos: el catálogo ya los tiene','ok')}
-  catch(e){toast('No se pudo leer: '+e.message,'err')}
-}
 function mapHeader(){
   const n=MAPS.pending(MAP).length+MAP.dirtyGraphs.size+MAP.dirtyHuds.size;
   const save_=el('button',{class:'primary',onclick:async()=>{
@@ -750,7 +774,7 @@ function mapHeader(){
     el('div',{class:'btns'},save_,el('label',{class:'btn ghost'},'Abrir otro mapa…',el('input',{type:'file',accept:'.zip',hidden:true,onchange:e=>{if(e.target.files[0])openMapFile(e.target.files[0]);e.target.value=''}}))));
 }
 function noMapCard(){
-  return el('div',{class:'card'},el('h3',{},'Abre un mapa de Craftland'),el('p',{class:'muted'},'Elige el .zip del mapa (el que contiene ProjectData_slot_N.bytes). Aquí podrás editar sus scripts por código y sus HUDs. Nada sale de tu navegador.'),
+  return el('div',{class:'card'},el('h3',{},'Abre un mapa de Craftland'),el('p',{class:'muted'},'Elige el .zip del mapa (el que contiene ProjectData_slot_N.bytes).'),
     el('label',{class:'btn primary'},'Abrir mapa .zip…',el('input',{type:'file',accept:'.zip',hidden:true,onchange:e=>{if(e.target.files[0])openMapFile(e.target.files[0]);e.target.value=''}})));
 }
 function banner(kind,text){return el('div',{class:'banner '+kind},text)}
@@ -761,7 +785,7 @@ function graphPanel(rec){
   if(info.failed)box.append(banner('warn','No se pudo descompilar este script. Puedes dejarlo como está.'));
   else if(info.level==='exact'||info.level==='tags')box.append(banner('ok','Este script se reconstruye fiel: puedes editarlo con confianza.'));
   else box.append(banner('warn','Este script usa construcciones que no se reconstruyen idénticas. Si no lo modificas se conserva el original intacto; si lo aplicas, se recompila entero (revísalo y pruébalo en el juego).'));
-  if(info.unknown.length)box.append(banner('warn','Bloques que el catálogo no conoce: '+info.unknown.join(', ')+'. Usa «Aprender bloques (.bytes)» arriba para agregarlos.'));
+  if(info.unknown.length)box.append(banner('warn','Bloques que el catálogo no conoce: '+info.unknown.join(', ')+'.'));
   const check=()=>{const t=MAPS.current(MAP,gid);const r=MAPS.compile(MAP,gid,t);errs=[...r.errors,...r.warnings];prob.innerHTML='';prob.append(problems(errs,p=>editor.goto&&editor.goto(p.line)));editor.refresh&&editor.refresh();
     const pend=MAP.drafts[gid]!==undefined&&MAP.drafts[gid]!==(MAP.applied[gid]!==undefined?MAP.applied[gid]:info.text);state.textContent=pend?'Cambios sin aplicar':(MAP.dirtyGraphs.has(gid)?'Cambios aplicados al mapa (se guardan al exportar)':'Sin cambios');return r};
   editor=codeEditor(()=>MAPS.current(MAP,gid),v=>{MAP.drafts[gid]=v},null,()=>errs);
@@ -820,7 +844,7 @@ function viewMapHuds(){
     grid.append(el('div',{class:'card hudcard'},el('h4',{},h.name||('HUD '+h.hudId)),cv,el('small',{class:'muted'},'id '+h.hudId+' · '+h.meta.width+'×'+h.meta.height+' · '+nsc+' script(s)'+(h.dirty?' · editado':'')),
       el('div',{class:'btns'},el('button',{onclick:()=>{MS.hud=h.hudId;A.S().tab='mhud';save();render()}},'Editar este HUD'))));
     setTimeout(()=>drawPreview(cv,h.roots),0)});
-  root.append(grid,el('small',{class:'muted'},'Vista previa aproximada: los iconos del juego se dibujan como rectángulos de color.'));return root;
+  root.append(grid);return root;
 }
 function viewMapHud(){
   const root=el('section',{class:'view'});if(!MAP){root.append(noMapCard());return root}
@@ -838,7 +862,7 @@ function viewMapHud(){
     const reset=el('button',{class:'ghost',onclick:()=>{if(!confirm('¿Descartar los cambios de la interfaz de este HUD?'))return;MAPS.setHudText(MAP,h.hudId,h.baseText);render()}},'Descartar cambios');
     const visual=el('button',{class:'primary',onclick:()=>CTSEditor.open({text:h.text,onChange:t=>{h.text=t;MAPS.setHudText(MAP,h.hudId,t)},onClose:()=>render()})},'🖼 Editor visual (pantalla completa)');
     const left=el('div',{},el('div',{class:'bar'},add,reset,visual),hold,prob);
-    const right=el('div',{class:'prev'},el('h4',{},'Vista previa (aproximada)'),canvas,el('small',{class:'muted'},'Los botones llevan borde punteado. Los iconos del juego se muestran como rectángulos de color.'));
+    const right=el('div',{class:'prev'},el('h4',{},'Vista previa (aproximada)'),canvas);
     card.append(el('div',{class:'two'},left,right));setTimeout(check,0);setTimeout(()=>{if(MS.gotoLine){ed.goto&&ed.goto(MS.gotoLine);MS.gotoLine=0}},40);
   }else{
     const recs=MAPS.list(MAP).filter(r=>r.kind==='hud'&&r.hudId===h.hudId&&!r.client);
@@ -1007,7 +1031,7 @@ function viewInspect(){
   const root=el('section',{class:'view'});
   const pick=el('label',{class:'btn primary'},'Abrir archivo…',el('input',{type:'file',accept:'.zip,.bytes,.meta,.json,.txt',hidden:true,onchange:e=>{if(e.target.files[0])openInspect(e.target.files[0]);e.target.value=''}}));
   if(!INS.files.length){
-    const dz=el('div',{class:'card dropz'},el('h3',{},'Inspector de archivos'),el('p',{class:'muted'},'Abre un .zip de mapa o plantilla, o cualquier .bytes / .meta / .json suelto. Verás su información, imágenes, su estructura en forma de código y su contenido en hexadecimal. Todo ocurre en tu navegador.'),pick,el('p',{class:'muted'},'También puedes arrastrar el archivo aquí.'));
+    const dz=el('div',{class:'card dropz'},el('h3',{},'Inspector de archivos'),el('p',{class:'muted'},'Abre un .zip de mapa o plantilla, o cualquier .bytes / .meta / .json suelto. '),pick,el('p',{class:'muted'},'También puedes arrastrar el archivo aquí.'));
     ['dragover','dragenter'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('over')}));dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
     dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');const f=e.dataTransfer.files[0];if(f)openInspect(f)});
     root.append(dz);return root}
@@ -1029,7 +1053,7 @@ function viewInspect(){
       holder.textContent='';holder.append(codeEditor(()=>lines.join('\n'),()=>{},null,()=>[],{readonly:true}))};
     main.append(el('div',{class:'bar'},el('input',{placeholder:'Filtrar líneas…',value:INS.filter,style:'max-width:280px',oninput:e=>{INS.filter=e.target.value;clearTimeout(show.t);show.t=setTimeout(show,250)}}),cnt,
       el('button',{class:'ghost',onclick:()=>download(safeName(f.name.split('/').pop())+'.txt',new TextEncoder().encode(all.join('\n')),'text/plain')},'Descargar volcado .txt')),holder,
-      el('small',{class:'muted'},'Solo lectura. fN = número de campo; «gzip» = bloque comprimido (se abre solo); los grafos de scripts se muestran como árbol. Ctrl+Shift+L selecciona todas las coincidencias.'));show();
+      el('small',{class:'muted'},'Solo lectura.'));show();
   }else{
     const PS=16384,pages=Math.max(1,Math.ceil(f.data.length/PS));
     main.append(el('div',{class:'bar'},el('button',{disabled:INS.page<=0,onclick:()=>{INS.page--;render()}},'← Anterior'),el('small',{class:'muted'},'Bloque '+(INS.page+1)+' / '+pages+' (16 KB)'),el('button',{disabled:INS.page>=pages-1,onclick:()=>{INS.page++;render()}},'Siguiente →')),
@@ -1064,7 +1088,6 @@ function init(){
   $$('#tabs button').forEach(b=>b.addEventListener('click',()=>{St.tab=b.dataset.tab;save();render()}));
   $('#imp').addEventListener('change',async e=>{const f=e.target.files[0];if(f)await A.importZip(f);e.target.value=''});
   $('#impmap').addEventListener('change',async e=>{const f=e.target.files[0];if(f){await openMapFile(f);if(!['mapcode','global','team','player','mhuds','mhud'].includes(St.tab)){St.tab='mapcode';save();render()}}e.target.value=''});
-  $('#impbytes').addEventListener('change',async e=>{const f=e.target.files[0];if(f)await learnFromFile(f);e.target.value=''});
   $('#reset').addEventListener('click',()=>{if(confirm('Se borrarán los textos guardados en este navegador. ¿Continuar?')){localStorage.removeItem('cts_estado_v1');location.reload()}});
   render();
 }

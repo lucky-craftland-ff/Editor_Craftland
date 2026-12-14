@@ -87,6 +87,16 @@
     }
     return {name:item.name,files,cover};
   }
+  window.CTS_LIBRARY_API={
+    async list(kind){
+      const folder=folders.find(f=>f.kind===kind);if(!folder)return[];
+      let manifest={};try{const r=await fetch('data/creator-library.json');if(r.ok)manifest=await r.json()}catch(e){}
+      const items=await listItems(folder,manifest);const out=[];
+      for(const item of items){let cover=null;try{cover=(await readCard(folder,item)).cover}catch(e){}out.push({name:item.name,cover,item})}
+      return out;
+    },
+    async bytes(kind,item){const folder=folders.find(f=>f.kind===kind);const files=await resolveFiles(folder,item);return buildZip(folder,item,files)}
+  };
   window.CTS_LIBRARY_RENDER=async function(root){
     const content=$(root,'#creator-library-content');
     const refresh=$(root,'#creator-refresh');

@@ -19,6 +19,14 @@
 .cbe .hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;color:#777;font-size:1.5em;pointer-events:none;width:60%;line-height:1.5}
 .cbe .hint b{color:#d4a017;font-weight:400}
 /* bloques */
+.cbe .swb{background:#f5b400;color:#111;border:0;border-radius:.3em;padding:0 .9em;font-weight:700;font-size:1.15em;min-height:2.2em}
+.cbe .cswatch{width:2.2em;height:1.6em;border:2px solid #fff;border-radius:.3em;padding:0}
+.cbe .cgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:.4em}.cbe .cchip{height:2.4em;border:2px solid #fff6;border-radius:.3em;padding:0}
+.cbe .pal .body,.cbe .rail,.cbe .cv{scrollbar-width:thin;scrollbar-color:#f5b400 transparent}
+.cbe .pal .body::-webkit-scrollbar,.cbe .rail::-webkit-scrollbar{width:.7em;height:.7em}
+.cbe .pal .body::-webkit-scrollbar-track,.cbe .rail::-webkit-scrollbar-track{background:rgba(255,255,255,.04);border-radius:1em;margin:.4em 0}
+.cbe .pal .body::-webkit-scrollbar-thumb,.cbe .rail::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#ffd54a,#e09a00);border-radius:1em;border:.18em solid #17171f}
+.cbe .pal .body::-webkit-scrollbar-thumb:hover{background:#ffe27a}
 .cbe .sb{position:relative;display:block}
 .cbe .bh{position:relative;isolation:isolate;display:flex;align-items:center;gap:.5em;min-height:2.9em;padding:.2em .7em;color:#fff;font-size:1.25em;width:max-content;max-width:none;--clip:polygon(0 0,.9em 0,1.1em .28em,1.9em .28em,2.1em 0,100% 0,100% 100%,0 100%)}
 .cbe .bh::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--c);border-radius:.25em;clip-path:var(--clip)}
@@ -199,6 +207,7 @@
     if (name === 'vec3') args = [NUM('0'), NUM('0'), NUM('0')];
     if (name === 'vec2') args = [NUM('0'), NUM('0')];
     if (name === 'wait') args = [NUM('1000')];
+    if (name === 'ColorGetter' || name === 'color') args = [NUM('4294967295')];
     if (n != null) args = Array.from({ length: n }, (_, i) => args[i] || EMPTY());
     return { k: 'call', name, args };
   }
@@ -233,7 +242,7 @@
         { name: 'Craftland', items: blk(null, ['action', 'expr'], ['Craftland']) },
         { name: 'Cliente', items: blk(null, ['action', 'expr'], ['Cliente']) }] },
       { id: 'datos', name: 'DATOS', col: C.datos, ic: '▦', groups: [
-        { name: 'Básico', items: [T('Número', C.datos, () => NUM('0'), { expr: true }), T('Cadena', C.datos, () => STR(''), { expr: true }), T('Verdadero', C.datos, () => ({ k: 'bool', v: true }), { expr: true }), T('Falso', C.datos, () => ({ k: 'bool', v: false }), { expr: true }), T('Nulo', C.datos, () => ({ k: 'null' }), { expr: true }), T('Convertir a tipo', C.datos, () => ({ k: 'as', e: EMPTY(), t: 'Int' }), { expr: true })] },
+        { name: 'Básico', items: [T('Número', C.datos, () => NUM('0'), { expr: true }), T('Cadena', C.datos, () => STR(''), { expr: true }), T('Verdadero', C.datos, () => ({ k: 'bool', v: true }), { expr: true }), T('Falso', C.datos, () => ({ k: 'bool', v: false }), { expr: true }), T('Nulo', C.datos, () => ({ k: 'null' }), { expr: true }), T('Color', C.datos, () => mkCall('ColorGetter'), { expr: true }), T('Convertir a tipo', C.datos, () => ({ k: 'as', e: EMPTY(), t: 'Int' }), { expr: true })] },
         { name: 'Matemáticas', items: [op('+', 'a + b'), op('-', 'a − b'), op('*', 'a × b'), op('/', 'a ÷ b'), op('%', 'a % b'), T('Negativo', C.datos, () => ({ k: 'un', op: '-', a: EMPTY() }), { expr: true }), ...blk(null, ['expr'], ['Matemática'])] },
         { name: 'Lista', items: [T('Lista', C.datos, () => ({ k: 'list', items: [EMPTY()] }), { expr: true }), T('Elemento [índice]', C.datos, () => ({ k: 'idx', a: EMPTY(), i: NUM('0') }), { expr: true }), ...blk(null, ['expr', 'action'], ['Listas'])] },
         { name: 'Vector', items: blk(null, ['expr', 'action'], ['Vectores']) },
@@ -284,6 +293,17 @@
     }
 
     /* ---------- cargar / guardar ---------- */
+    function savedTpl() {
+      const A = G.CTSApp; if (!A || !A.pickSaved) { toast('No disponible'); return; }
+      A.pickSaved(root, ['script', 'hud'], part => {
+        let code = clientMode ? (part.clientCode || part.code) : (part.code || part.clientCode);
+        if (!code || !code.trim()) { toast('Esa plantilla no tiene script'); return; }
+        const r = AST.parse(code); if (r.errors.length) { toast('No se pudo leer el script de la plantilla: línea ' + r.errors[0].line); return; }
+        const n0 = items.length; r.items.forEach(it => { AST.tag(it); items.push(it); pos.push({ x: 0, y: 0 }); });
+        (r.loose || []).forEach(l => loose.push(l)); AST.tag(loose);
+        autoLayout(true); commit(true); toast(r.items.length + ' bloque(s) de «' + (part.name || 'plantilla') + '» agregados');
+      });
+    }
     function load() {
       const t = tgt().get() || ''; const r = AST.parse(t); parseErr = r.errors[0] || null;
       items = r.errors.length ? [] : r.items; loose = r.errors.length ? [] : (r.loose || []); AST.tag(items); AST.tag(loose); pos = []; undo = []; redo = []; curText = parseErr ? t : AST.print(items, loose); sel = null;
@@ -356,9 +376,25 @@
         case 'as': return exprBox(e, ref, [slot({ o: e, k: 'e' }), mk('span', { class: 'lb' }, 'como'), typeSel(e, 't')]);
         case 'idx': return exprBox(e, ref, [slot({ o: e, k: 'a' }, { exp: EXP_LIST }), mk('span', { class: 'lb' }, 'elemento'), slot({ o: e, k: 'i' }, { exp: EXP_INT })]);
         case 'list': return exprBox(e, ref, [mk('span', {}, 'Lista'), e.items.map((_, i) => slot({ o: e.items, k: i })), mk('button', { class: 'pm', onclick: ev => { ev.stopPropagation(); e.items.push(EMPTY()); AST.tag(e); redraw(); } }, '＋'), e.items.length ? mk('button', { class: 'pm', onclick: ev => { ev.stopPropagation(); e.items.pop(); redraw(); } }, '−') : null]);
-        case 'call': return exprBox(e, ref, callParts(e));
+        case 'call': if ((e.name === 'ColorGetter' || e.name === 'color') && e.args.length === 1 && e.args[0].k === 'num') return exprBox(e, ref, [mk('span', {}, 'Color'), colorPick(e.args[0])]); return exprBox(e, ref, callParts(e));
       }
       return mk('span', {}, '?');
+    }
+    const PALETA = ['#FFFFFF', '#C0C0C0', '#808080', '#404040', '#000000', '#FF0000', '#FF6B00', '#FFB400', '#FFE600', '#9BE000', '#00C853', '#00BFA5', '#00B8FF', '#0066FF', '#3D3DFF', '#7A3DFF', '#C400FF', '#FF00B8', '#FF5C8A', '#8B4A2B', '#F5D7B0', '#5A8F3C', '#1B5E20', '#0D1B4F'];
+    const toHex = v => '#' + (Number(v) >>> 0).toString(16).padStart(8, '0').slice(0, 6).toUpperCase();
+    const alphaOf = v => (Number(v) >>> 0) & 255;
+    function colorPick(n) {
+      const sw = mk('button', { class: 'cswatch', title: 'Elegir color' }); const paint = () => { sw.style.background = toHex(n.v); sw.style.opacity = Math.max(.15, alphaOf(n.v) / 255); }; paint();
+      const set = hex => { n.v = String(((parseInt(hex.slice(1), 16) * 256) + alphaOf(n.v)) >>> 0); n.isInt = true; paint(); touch(); };
+      sw.addEventListener('pointerdown', ev => ev.stopPropagation());
+      sw.addEventListener('click', ev => {
+        ev.stopPropagation(); const nat = mk('input', { type: 'color', value: toHex(n.v) }); nat.style.cssText = 'width:100%;height:2.6em;border:0;padding:0;background:none';
+        nat.addEventListener('input', () => set(nat.value.toUpperCase()));
+        const al = mk('input', { type: 'range', min: 0, max: 255, value: alphaOf(n.v), style: 'width:100%' }); al.addEventListener('input', () => { n.v = String((((Number(n.v) >>> 0) - alphaOf(n.v)) + Number(al.value)) >>> 0); paint(); touch(); });
+        const grid = mk('div', { class: 'cgrid' }, PALETA.map(c => mk('button', { class: 'cchip', style: 'background:' + c, onclick: () => { set(c); nat.value = c.toLowerCase(); } })));
+        modal('Color', mk('div', {}, grid, mk('div', { class: 'lb', style: 'margin:.6em 0 .2em' }, 'Personalizado'), nat, mk('div', { class: 'lb', style: 'margin:.6em 0 .2em' }, 'Opacidad'), al));
+      });
+      return sw;
     }
     function callParts(e) {
       const labels = fnMap()[e.name] ? fnMap()[e.name].params.map(p => cap(p.n)) : paramLabels(e.name, e.args.length), isP = e.name === 'set' || e.name === 'get';
@@ -450,6 +486,11 @@
       const sb = mk('div', { class: 'sb' + (isHat ? ' hatb' : '') + (isC ? ' cb' : '') + (!isC && !isHat && !term ? ' bt' : '') + (s.disabled ? ' dis' : ''), style: '--c:' + col }); sb._node = s; sb._list = list;
       const head = mk('div', { class: 'bh' }, stmtHead(s, list)); sb.append(head);
       head.addEventListener('pointerdown', ev => blockDown(ev, top ? 'hat' : 'stmt', { node: s, list }));
+      if (isC) sb.addEventListener('pointerdown', ev => {
+        const t = ev.target; if (ev.defaultPrevented || !t.closest || t.closest('.bh,.slot,input,select,button,textarea') || t.closest('.sb') !== sb) return;
+        let own = !!t.closest('.cfoot,.cmid'); if (!own && t.classList.contains('cbody')) own = ev.clientX - t.getBoundingClientRect().left < (parseFloat(getComputedStyle(t).borderLeftWidth) || 0);
+        if (own) blockDown(ev, top ? 'hat' : 'stmt', { node: s, list });
+      });
       if (isC) {
         const rn = s.k === 'fn' && s.ret ? retNodeOf(s) : null;
         sb.append(mk('div', { class: 'cbody' }, stmtsEl(s.body, col, { hideLast: !!rn })));
@@ -543,14 +584,17 @@
       }
       return 'any';
     }
+    const TALIAS = { Text: 'String', string: 'String', Cadena: 'String', Str: 'String', Entero: 'Int', int: 'Int', Integer: 'Int', Flotante: 'Float', float: 'Float', Double: 'Float', Booleano: 'Bool', Boolean: 'Bool', bool: 'Bool', Lista: 'List', list: 'List', Array: 'List', Numero: 'Number', Número: 'Number', Any: 'any', 'Cualquier Tipo': 'any', any: 'any' };
+    const tn = t => TALIAS[t] || t;
     function compat(n, exp) {
       if (!exp || !exp.alts || !exp.alts.length) return true;
-      const alts = exp.alts, entSlot = exp.ent || alts.some(a => ENT_T.test(a));
+      const alts = [...new Set(exp.alts.map(tn))], entSlot = exp.ent || alts.some(a => ENT_T.test(a));
       if (!entSlot && !alts.some(a => BASIC.has(a))) return true;
-      const t = typeOf(n); if (t === 'any') return true; if (alts.includes(t)) return true;
+      const t = tn(typeOf(n)); if (t === 'any' || alts.includes('any')) return true; if (alts.includes(t)) return true;
       const num = x => x === 'Int' || x === 'Float' || x === 'Number';
       if (num(t) && alts.some(num)) return true;
       if (entSlot && ENT_T.test(t)) return true;
+      if (entSlot && alts.includes('String') && t === 'String') return true;
       return false;
     }
     const expText = exp => { if (!exp) return ''; const l = exp.label && !/^p\d+$/.test(exp.label) ? CTSEs_es(exp.label) : ''; const ty = (exp.alts || []).map(a => ENT_T.test(a) && !/^(Hud|Entity)$/.test(a) ? CTSEs_es(a) : tES(a)).filter((v, i, a) => a.indexOf(v) === i).slice(0, 6).join(', '); return (l ? l + ' — ' : '') + ty; };
@@ -796,13 +840,14 @@
       });
     }
     function pickScript(i) { flush(); si = i; if (!scripts[si].client) clientMode = false; dd1.style.display = 'none'; s1.classList.remove('on'); updTop(); load(); }
-    const topr = mk('div', { class: 'topr' }, s1, s2), xb = mk('button', { class: 'xb', onclick: () => close() }, '✕');
+    const swB = opts.switchTo ? mk('button', { class: 'swb', onclick: () => { const f = opts.switchTo.fn; close(true); f(); } }, opts.switchTo.label) : null;
+    const topr = mk('div', { class: 'topr' }, swB, s1, s2), xb = mk('button', { class: 'xb', onclick: () => close() }, '✕');
     const undoB = mk('button', { onclick: doUndo }, mk('b', {}, '↶')), redoB = mk('button', { onclick: doRedo }, mk('b', {}, '↷'));
     function updUndo() { undoB.disabled = !undo.length; redoB.disabled = !redo.length; undoB.style.opacity = undo.length ? 1 : .3; redoB.style.opacity = redo.length ? 1 : .3; }
     const logB = mk('button', { onclick: showLog }, mk('b', { style: 'font-size:1.6em' }, '📋'), mk('span', { style: 'font-size:.8em' }, 'Registro de salida'));
     function logBtnBadge() { const n = errs.filter(e => e.level === 'error').length; logB.style.color = n ? '#ff8a8a' : ''; logB.lastChild.textContent = 'Registro de salida' + (errs.length ? ' (' + errs.length + ')' : ''); }
     const rr = mk('div', { class: 'rr' }, undoB, mk('hr'), redoB, mk('hr'),
-      mk('button', { onclick: ev => popMenu(ev.currentTarget, 'Plantilla (agrega un bloque inicial)', [['Al iniciar (awake)', () => addHat({ k: 'on', event: 'awake', args: [], body: [] })], ['Cada fotograma (update)', () => addHat({ k: 'on', event: 'update', args: [], body: [] })], ['Al pulsar botón', () => addHat({ k: 'on', event: 'press', args: [STR(''), { k: 'var', name: 'jugador' }], body: [] })], ['Función', () => addHat({ k: 'fn', name: 'mi_funcion', params: [], ret: null, body: [] })], ['Variable', () => varModal()]]) }, mk('b', { style: 'font-size:1.6em' }, '👤'), mk('span', {}, 'Plantilla')),
+      mk('button', { onclick: ev => popMenu(ev.currentTarget, 'Plantilla', [['📂 Plantillas guardadas…', () => savedTpl()], ['Al iniciar (awake)', () => addHat({ k: 'on', event: 'awake', args: [], body: [] })], ['Cada fotograma (update)', () => addHat({ k: 'on', event: 'update', args: [], body: [] })], ['Al pulsar botón', () => addHat({ k: 'on', event: 'press', args: [STR(''), { k: 'var', name: 'jugador' }], body: [] })], ['Función', () => addHat({ k: 'fn', name: 'mi_funcion', params: [], ret: null, body: [] })], ['Variable', () => varModal()]]) }, mk('b', { style: 'font-size:1.6em' }, '👤'), mk('span', {}, 'Plantilla')),
       mk('button', { onclick: showHelp }, mk('b', { style: 'font-size:1.6em' }, '❓'), mk('span', {}, 'Tutorial')), logB, trashB,
       mk('button', { onclick: ev => popMenu(ev.currentTarget, 'Más', [['Ver / editar código', showCode], ['Copiar código', copyCode], ['Ordenar bloques', () => { autoLayout(true); render(); }], ['Ajustar vista', fitView], ['Pantalla completa', () => { try { root.requestFullscreen && root.requestFullscreen(); } catch (e) { } }]]) }, mk('b', { style: 'font-size:1.6em' }, '▦'), mk('span', {}, 'Más')));
     const dbg = mk('button', { class: 'dbg', onclick: () => { runCheck(); setTimeout(() => { if (errs.length) showLog(); else toast('✓ Sin errores ni avisos'); }, 30); } }, mk('b', {}, '🎮'), mk('span', {}, 'Depurar'));
@@ -887,9 +932,15 @@
     /* ---------- vista ---------- */
     function zoomBy(f, cx, cy) { const r = cv.getBoundingClientRect(); cx = cx == null ? r.width / 2 : cx - r.left; cy = cy == null ? r.height / 2 : cy - r.top; const nk = clamp(view.k * f, .25, 2.5); view.x = cx - (cx - view.x) * (nk / view.k); view.y = cy - (cy - view.y) * (nk / view.k); view.k = nk; applyView(); placeTb(); }
     function fitView() { view.k = 1; view.x = pal.offsetWidth + 24; view.y = 24; applyView(); placeTb(); }
+    const PAINT = '.bh,.cfoot,.cmid,.eb,.tb,.slot,.notes,input,select,button,textarea,.dg';
+    function isPaint(t, e) {
+      if (!t || !t.closest) return false; if (t.closest(PAINT)) return true;
+      if (t.classList && t.classList.contains('cbody')) { const bw = parseFloat(getComputedStyle(t).borderLeftWidth) || 0; return e.clientX - t.getBoundingClientRect().left < bw; }
+      return false;
+    }
     const pointers = new Map(); let gest = null;
     cv.addEventListener('pointerdown', e => {
-      if (e.target.closest && e.target.closest('.sb,.eb,.tb,.slot,.notes,input,select,button,textarea')) return;
+      if (isPaint(e.target, e)) return;
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pointers.size === 2) { const [a, b] = [...pointers.values()]; gest = { type: 'pinch', d: Math.hypot(a.x - b.x, a.y - b.y) }; return; }
       gest = { type: 'pan', sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y, moved: false };
@@ -897,7 +948,7 @@
     });
     let lpT = 0;
     function canvasMenu(x, y) { popMenu({ getBoundingClientRect: () => ({ left: x, top: y, right: x, bottom: y, width: 0, height: 0 }) }, 'Lienzo', [['Borrar todo', clearAll], ['Ordenar bloques', () => { autoLayout(true); render(); }], ['Restaurar todos (papelera)', restoreAll], ['Abrir papelera', showTrash]]); }
-    cv.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('.sb,.eb,.tb,.notes,input,select,button,textarea')) return; e.preventDefault(); canvasMenu(e.clientX, e.clientY); });
+    cv.addEventListener('contextmenu', e => { if (isPaint(e.target, e)) return; e.preventDefault(); canvasMenu(e.clientX, e.clientY); });
     addEventListener('pointermove', e => {
       if (!pointers.has(e.pointerId)) return; pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (!gest) return;
       if (gest.type === 'pinch' && pointers.size >= 2) { const [a, b] = [...pointers.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); zoomBy(d / gest.d, (a.x + b.x) / 2, (a.y + b.y) / 2); gest.d = d; return; }
@@ -916,10 +967,10 @@
     const bodyOv = document.body.style.overflow; document.body.style.overflow = 'hidden';
     document.body.append(root); try { root.requestFullscreen && root.requestFullscreen().catch(() => { }); } catch (e) { }
     try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => { }); } catch (e) { }
-    function close() {
+    function close(skip) {
       flush(); clearTimeout(checkT); removeEventListener('resize', onResize); removeEventListener('keydown', kd, true); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
       try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) { } try { screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); } catch (e) { }
-      document.body.style.overflow = bodyOv; root.remove(); opts.onClose && opts.onClose();
+      document.body.style.overflow = bodyOv; root.remove(); if (!skip) opts.onClose && opts.onClose();
     }
     function kd(e) {
       if (!document.body.contains(root)) return; const inp = /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '');

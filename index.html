@@ -11,13 +11,13 @@
   #cts-lib-panel .chip { cursor: pointer; transition: border-color .15s, background .15s; }
   #cts-lib-panel .chip:hover { border-color: var(--acc); color: var(--acc); }
   #cts-status { transition: border-color .2s, color .2s; }
-  .nav-extra a {
-    display: inline-flex; align-items: center; gap: 6px;
-    padding: 8px 12px; border-radius: 8px; font-weight: 600;
-    color: var(--mut); text-decoration: none; border: 1px solid transparent;
-  }
-  .nav-extra a:hover { color: var(--tx); background: var(--p2); border-color: var(--line); }
-  .nav-extra a.active { color: var(--acc); }
+  .ext{position:relative}
+  .ext>summary{list-style:none;cursor:pointer;display:inline-block}
+  .ext>summary::-webkit-details-marker{display:none}
+  .ext-list{position:absolute;right:0;top:calc(100% + 6px);z-index:80;min-width:12em;background:var(--p2);border:1px solid var(--line);border-radius:8px;padding:.3em;display:flex;flex-direction:column;box-shadow:0 8px 24px #0006}
+  .ext-list a{padding:.55em .8em;border-radius:6px;color:var(--tx);text-decoration:none;font-weight:600;white-space:nowrap}
+  .ext-list a:hover{background:var(--line);color:var(--acc)}
+  @media(max-width:700px){.ext-list{position:static;box-shadow:none;margin-top:.3em}}
 </style>
 </head>
 <body>
@@ -60,13 +60,17 @@
   </nav>
 
   <div class="hr">
-    <div class="nav-extra">
-      <a href="items.html" title="Catálogo de Item IDs (Free Fire)">🗡️ Item IDs</a>
-      <a href="tools/procesador-bytes/index.html" title="Procesar archivos .bytes">Procesador .bytes</a>
-    </div>
+    <details class="ext" id="ext-menu">
+      <summary class="btn ghost">🔗 Páginas externas ▾</summary>
+      <div class="ext-list">
+        <a href="items.html">🗡️ Item IDs</a>
+        <a href="tools/procesador-bytes/index.html">Procesador .bytes</a>
+        <a href="tools/pixel-art/index.html">🎨 Pixel Art</a>
+      </div>
+    </details>
+
     <label class="btn" style="margin:0">Abrir mapa<input id="impmap" type="file" accept=".zip" hidden></label>
     <label class="btn" style="margin:0">Importar plantilla<input id="imp" type="file" accept=".zip,.bytes" hidden></label>
-    <label class="btn ghost" style="margin:0" title="Aprender bloques desde .bytes">Aprender .bytes<input id="impbytes" type="file" accept=".bytes" hidden></label>
     <label class="btn ghost" style="margin:0">Inspeccionar…<input id="impins" type="file" accept=".zip,.bytes,.meta,.json,.txt" hidden></label>
     <button id="btn-appearance" class="ghost" title="Personalizar apariencia">🎨</button>
     <select id="lang" class="notr" title="Idioma" style="width:auto">
@@ -205,5 +209,6 @@
 <script src="js/i18n.js"></script>
 <script src="js/enhancements.js"></script>
 <script src="js/creator-library.js"></script>
+<script>document.addEventListener('click',e=>{const d=document.getElementById('ext-menu');if(d&&d.open&&!d.contains(e.target))d.open=false})</script>
 </body>
 </html>

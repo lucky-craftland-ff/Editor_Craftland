@@ -1,0 +1,83 @@
+const KEY='cts_estado_v1';
+const $=s=>document.querySelector(s);
+const FOUND=new Map(); // nombre -> {name, def, count, source}
+let current=null;
+function log(msg,k){const d=document.createElement('div');d.className=k||'';d.textContent=new Date().toLocaleTimeString()+'  '+msg;$('#log').append(d);$('#log').scrollTop=1e9}
+function readStore(){try{const t=localStorage.getItem(KEY);return t?JSON.parse(t):{}}catch(e){return{}}}
+function loadCustom(){const o=readStore();CTS.CUSTOM=o.custom||{};return CTS.CUSTOM}
+function writeCustom(){
+  try{const o=readStore();o.custom=CTS.CUSTOM;localStorage.setItem(KEY,JSON.stringify(o));return true}
+  catch(e){log('No se pudo guardar: '+e.message,'e');return false}
+}
+function stateOf(n){if(CTS.CUSTOM&&CTS.CUSTOM[n])return'cus';if(CTS.BLOCKS&&CTS.BLOCKS[n])return'int';return'new'}
+function status(){$('#st').innerHTML='Conectado al Taller · <b>'+Object.keys(CTS.CUSTOM||{}).length+'</b> aprendidos · '+Object.keys(CTS.BLOCKS||{}).length+' integrados';$('#ncus').textContent=Object.keys(CTS.CUSTOM||{}).length}
+function walkNames(graph,out){
+  const D=v=>{const o={};for(const[k,e]of v[1])o[k]=e;return o};
+  (function w(v){
+    if(v[0]==='o'){const d=D(v);if(d.typeName&&d.id&&d.Enabled&&d.typeName[0]==='s')out[d.typeName[1]]=(out[d.typeName[1]]||0)+1;for(const[,e]of v[1])w(e)}
+    else if(v[0]==='a')v[1].forEach(w);
+  })(graph);
+}
+function graphsOf(t){
+  if(!t.graphBytes)return[];
+  const top=CTS.parseGraph(t.graphBytes);const e=top.find(([k])=>k==='graphs'||k==='graph');if(!e)return[];
+  return e[1][0]==='a'?e[1][1]:[e[1]];
+}
+async function ingest(file){
+  const bytes=new Uint8Array(await file.arrayBuffer());let ts;
+  try{ts=(bytes[0]===0x50&&bytes[1]===0x4B)?CTS.readTemplates(bytes):[CTS.readTemplateRaw(bytes,null)]}catch(e){log(file.name+': no se pudo leer ('+e.message+')','e');return}
+  let n=0;
+  for(const t of ts){for(const g of graphsOf(t)){
+    const counts={};walkNames(g,counts);
+    const tmp={};const saved=CTS.CUSTOM;CTS.CUSTOM={};
+    try{CTS.learnBlocks(g,tmp,file.name)}finally{CTS.CUSTOM=saved}
+    for(const nm in counts){
+      const f=FOUND.get(nm)||{name:nm,def:tmp[nm]||null,count:0,source:file.name};
+      f.count+=counts[nm];if(!f.def&&tmp[nm])f.def=tmp[nm];FOUND.set(nm,f);n++;
+    }
+  }}
+  log(file.name+': '+ts.length+' plantilla(s), '+n+' referencias de bloque','o');
+}
+function rows(){
+  const q=$('#q').value.toLowerCase(),only=$('#onlynew').checked;
+  return [...FOUND.values()].filter(f=>(!q||f.name.toLowerCase().includes(q))&&(!only||stateOf(f.name)==='new')).sort((a,b)=>a.name.localeCompare(b.name));
+}
+function render(){
+  const tb=$('#tb tbody');tb.innerHTML='';
+  for(const f of rows()){
+    const st=stateOf(f.name),d=f.def||(CTS.CUSTOM&&CTS.CUSTOM[f.name])||(CTS.BLOCKS&&CTS.BLOCKS[f.name])||{};
+    const tr=document.createElement('tr');if(current===f.name)tr.className='sel';
+    const lab={new:'Nuevo',int:'Ya existe',cus:'Ya aprendido'}[st];
+    tr.innerHTML='<td><input type="checkbox" data-n="'+f.name.replace(/"/g,'&quot;')+'"'+(st==='new'?' checked':'')+(st==='new'?'':' disabled')+'></td><td></td><td>'+(d.kind||'?')+'</td><td><span class="tag t-'+st+'">'+lab+'</span></td><td>'+f.count+'</td>';
+    tr.children[1].textContent=f.name;
+    tr.onclick=e=>{if(e.target.tagName==='INPUT')return;select(f.name)};
+    tb.append(tr);
+  }
+  status();
+}
+function defOf(n){return (CTS.CUSTOM&&CTS.CUSTOM[n])||(FOUND.get(n)&&FOUND.get(n).def)||(CTS.BLOCKS&&CTS.BLOCKS[n])||null}
+function select(n){current=n;const d=defOf(n);$('#cur').textContent=n+' · '+({new:'nuevo',int:'integrado',cus:'aprendido'}[stateOf(n)]);$('#code').value=d?JSON.stringify(d,null,2):'(sin definición)';$('#code').readOnly=stateOf(n)==='int';render()}
+function learnNames(names){
+  let k=0;CTS.CUSTOM=CTS.CUSTOM||{};
+  for(const n of names){if(stateOf(n)!=='new'){log(n+': ya existe, se omite','w');continue}const d=defOf(n);if(!d){log(n+': sin definición','e');continue}CTS.CUSTOM[n]=d;k++;log('Aprendido '+n,'o')}
+  if(k&&writeCustom())log(k+' bloque(s) guardados en el Taller','o');
+  render();
+}
+$('#learn').onclick=()=>{const ns=[...document.querySelectorAll('#tb input:checked')].map(i=>i.dataset.n);if(!ns.length){log('Nada marcado','w');return}learnNames(ns)};
+$('#selnew').onclick=()=>{document.querySelectorAll('#tb input:not(:disabled)').forEach(i=>i.checked=true)};
+$('#selnone').onclick=()=>{document.querySelectorAll('#tb input').forEach(i=>i.checked=false)};
+$('#q').oninput=render;$('#onlynew').onchange=render;$('#clog').onclick=()=>$('#log').innerHTML='';
+$('#apply').onclick=()=>{if(!current)return;let d;try{d=JSON.parse($('#code').value)}catch(e){log('JSON inválido: '+e.message,'e');return}
+  if(stateOf(current)==='int'){log('Los integrados no se editan','w');return}
+  if(stateOf(current)==='cus'){CTS.CUSTOM[current]=d;writeCustom();log('Editado '+current,'o')}else{const f=FOUND.get(current);if(f)f.def=d;log('Edición lista (aún sin aprender): '+current,'o')}render()};
+$('#del').onclick=()=>{if(!current||stateOf(current)!=='cus')return;delete CTS.CUSTOM[current];writeCustom();log('Olvidado '+current,'w');render()};
+$('#wipe').onclick=()=>{if(!confirm('¿Olvidar todos los bloques aprendidos?'))return;CTS.CUSTOM={};writeCustom();log('Todos olvidados','w');render()};
+$('#exp').onclick=()=>{const b=new Blob([JSON.stringify(CTS.CUSTOM||{},null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='mis-bloques.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)};
+$('#impb').onclick=()=>$('#imp').click();
+$('#imp').onchange=async()=>{const f=$('#imp').files[0];if(!f)return;try{const o=JSON.parse(await f.text());let k=0;for(const n in o){if(stateOf(n)==='new'||stateOf(n)==='cus'){CTS.CUSTOM[n]=o[n];k++}}writeCustom();log('Importados '+k+' bloque(s)','o')}catch(e){log('JSON inválido','e')}render()};
+async function handle(files){for(const f of files)await ingest(f);const nuevos=[...FOUND.keys()].filter(n=>stateOf(n)==='new');log(nuevos.length+' nuevo(s) entre '+FOUND.size+' bloque(s) distintos');if($('#auto').checked&&nuevos.length)learnNames(nuevos);render()}
+$('#file').onchange=e=>handle([...e.target.files]);
+['dragover','drop'].forEach(ev=>addEventListener(ev,e=>{e.preventDefault();$('#drop').classList.toggle('on',ev==='dragover');if(ev==='drop')handle([...e.dataTransfer.files])}));
+addEventListener('storage',e=>{if(e.key===KEY){loadCustom();render();log('Cambios del Taller recibidos')}});
+loadCustom();render();log('Listo. Conectado a '+KEY);
+window.APR={FOUND,learnNames,ingest,handle};

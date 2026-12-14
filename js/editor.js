@@ -56,6 +56,7 @@
 .cte .bgbtn{position:absolute;right:2%;bottom:1.5%;display:flex;align-items:center;gap:.5em;background:rgba(20,20,30,.85);padding:.3em .7em;border:0;font-size:1.2em;text-transform:uppercase}
 .cte .zoom{position:absolute;right:2%;bottom:9%;display:flex;gap:.3em}
 .cte .zoom button{width:2.4em;height:2.4em;background:rgba(20,20,30,.85);border:0;font-size:1.1em}
+.cte .swb{position:absolute;right:7.6em;top:.5em;background:#f5b400;color:#111;border:0;border-radius:.3em;padding:.5em 1em;font-weight:700;font-size:1.1em;z-index:9}
 .cte .close{position:absolute;right:0;top:0;width:7em;height:2.6em;padding-left:2.4em;background:rgba(15,15,25,.92);border:0;font-size:1.3em;clip-path:polygon(18% 0,100% 0,100% 100%,0 100%)}
 .cte .coords{position:absolute;left:50%;top:1.2%;transform:translateX(-50%);display:flex;gap:1.6em;background:rgba(15,15,25,.92);padding:.4em 1.2em;font-size:1.5em}
 .cte .coords span.on{color:#f5b21e}
@@ -181,7 +182,6 @@
     loadInto(im, sp, () => { box.replaceChildren(wrap); });
     return box;
   }
-  // Fondo por categorías (los nombres de sprite integrados no tienen imagen pública; sólo se listan por nombre)
   const CATS_BUILTIN = Object.assign({ 'Botones': ['UGC_Btn_02_Big_Normal'], 'Fondos / ranuras': SPRITES_ALL() }, window.CTS_ICONOS || { 'Geométrico': ['T_34_M_WS_ICON_SQUARE'] });
   function SPRITES_ALL() { return ['FF_UI_incubator_itembg01', 'FF_UI_incubator_itembg02', 'FF_UI_incubator_itembg03', 'FF_UI_incubator_itemB_bg9', 'UI_GachaLimit_QualitySlotBg_06', 'UI_GachaLimit_QualitySlotBg_08', 'FF_UI_HackerStore_QualitySlotBg_06', 'FF_UI_HackerStore_QualitySlotBg_08']; }
   const CAT_ES = { 'Weapon Skins': 'Armas (skins)', 'Top': 'Ropa: arriba', 'Bottom': 'Ropa: abajo', 'Shoe': 'Ropa: zapatos', 'Head': 'Ropa: cabeza', 'Mask': 'Ropa: máscara', 'Characters': 'Personajes', 'Avatars': 'Avatares', 'Banners': 'Banners', 'Emote': 'Emotes', 'Bundles': 'Paquetes', 'Bundle Create': 'Paquetes (crear)', 'Loot Crates': 'Cajas', 'Exchange Tokens': 'Fichas / canje', 'Vouchers': 'Vales', 'Voice Packs': 'Voces', 'Bag Skins': 'Mochilas', 'Facepaint': 'Pintura facial', 'Skyboard': 'Skyboard', 'Gloo Walls': 'Muros de gel', 'Vehicle Skins': 'Vehículos', 'Parachute': 'Paracaídas', 'Pet Skin': 'Mascotas (skin)', 'Pets': 'Mascotas', 'Grenade Skin': 'Granadas', 'Fist Skins': 'Puños', 'Sticker': 'Stickers', 'Titles': 'Títulos', 'Music': 'Música', '': 'Sin categoría' };
@@ -233,7 +233,7 @@
     sel.addEventListener('change', refilter); q.addEventListener('input', () => { clearTimeout(q._t); q._t = setTimeout(refilter, 250); });
     const fillCats = (keep) => {
       const prev = keep || sel.value; sel.textContent = ''; sel.append(mk('option', { value: '*todos' }, 'TODOS'), mk('option', { value: 'f:' }, '★ FAVORITOS (' + favs().length + ')'), mk('option', { value: 'r:' }, '🕒 RECIENTES (' + recs().length + ')'));
-      Object.keys(CATS_BUILTIN).forEach(k => sel.append(mk('option', { value: 'b:' + k }, k.toUpperCase() + ' (integrados)')));
+      Object.keys(CATS_BUILTIN).forEach(k => sel.append(mk('option', { value: 'b:' + k }, k.toUpperCase())));
       const cnt = {}; (DB || []).forEach(x => cnt[x.type] = (cnt[x.type] || 0) + 1);
       Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).forEach(k => sel.append(mk('option', { value: 't:' + k }, (CAT_ES[k] || k).toUpperCase() + ' (' + cnt[k] + ')')));
       if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
@@ -260,6 +260,7 @@
 
     let sel = null, view = { k: 1, x: 0, y: 0 }, bgOn = true, saveT = 0, undo = [], redo = [], curText = '';
     const hide = new Set(), collapsed = new Set();
+    const hkey = () => String(meta.name || ''); const HIDP = (G.__cteHid = G.__cteHid || {});
     let paramOpen = false, hierCol = false, propCol = false, dirtyDrag = false;
     const divOf = new Map();
 
@@ -269,7 +270,10 @@
     const siblings = n => { const p = parent(n); return p ? p.kids : roots; };
     const flat = () => { const o = []; (function f(list, d) { for (const x of list) { o.push({ n: x, d }); if (!collapsed.has(x)) f(x.kids, d + 1); } })(roots, 0); return o; };
     const allNodes = () => { const o = []; (function f(list) { for (const x of list) { o.push(x); f(x.kids); } })(roots); return o; };
+    const syncHide = () => { HIDP[hkey()] = [...hide].map(n => pathOf(n)); };
+    const loadHide = () => { hide.clear(); const ps = new Set(HIDP[hkey()] || []); if (ps.size) allNodes().forEach(n => { if (ps.has(pathOf(n))) hide.add(n); }); };
     const pathOf = n => { const a = []; let c = n; while (c) { a.unshift(c.name); c = parent(c); } return a.join('/'); };
+    loadHide();
     const chain = n => { const a = []; let c = n; while (c) { a.unshift(c); c = parent(c); } return a; };
     const cssAngle = n => -chain(n).reduce((s, x) => s + (x.rot || 0), 0);
     const parentAngle = n => { const p = parent(n); return p ? cssAngle(p) : 0; };
@@ -288,12 +292,14 @@
       [['label', 'T', '#3f5aa8'], ['image', '🖼', '#b07d10'], ['button', '☝', '#6b3fa0'], ['container', '⛶', '#2f7d5b']].map(([k, t, c]) => mk('button', { style: 'background:' + c, title: k, onclick: () => addNode(k) }, t)));
     const multiB = mk('button', { style: 'background:#555', title: 'Selección múltiple (o Shift/Ctrl + clic)', onclick: () => { multi = !multi; multiB.style.background = multi ? '#f5a623' : '#555'; multiB.style.color = multi ? '#111' : '#fff'; } }, '☑');
     tools.append(multiB);
+    tools.append(mk('button', { style: 'background:#2f7d5b', title: 'Plantillas guardadas (HUD)', onclick: () => { const A = G.CTSApp; if (!A || !A.pickSaved) return; A.pickSaved(root, ['hud'], part => insertTpl(part)); } }, '📂'));
     tools.append(mk('button', { style: 'background:#b07d10', title: 'Agregar varios íconos desde las categorías', onclick: () => pickSprite(root, '', null, addMany) }, '🖼＋'));
     const bgb = mk('button', { class: 'bgbtn', onclick: () => { bgOn = !bgOn; root.classList.toggle('nobg', !bgOn); bgb.firstChild.textContent = bgOn ? '👁' : '🙈'; } }, mk('span', {}, '👁'), 'Capa de fondo');
     const zoom = mk('div', { class: 'zoom' }, mk('button', { onclick: () => zoomBy(1.2) }, '+'), mk('button', { onclick: () => zoomBy(1 / 1.2) }, '−'), mk('button', { onclick: fit }, '⤢'));
     const closeB = mk('button', { class: 'close', onclick: () => close() }, '✕');
+    const swB = opts.switchTo ? mk('button', { class: 'swb', onclick: () => { const f = opts.switchTo.fn; close(true); f(); } }, opts.switchTo.label) : null;
     const rotMsg = mk('div', { class: 'rot' }, 'Gira el teléfono a horizontal para usar el editor.');
-    root.append(viewEl, coords, hier, prop, tools, mk('div', { class: 'undo' }, undoB, mk('i'), redoB), bgb, zoom, closeB, rotMsg);
+    root.append(viewEl, coords, hier, prop, tools, mk('div', { class: 'undo' }, undoB, mk('i'), redoB), bgb, zoom, closeB, swB, rotMsg);
     document.body.append(root);
     try { (root.requestFullscreen || root.webkitRequestFullscreen || (() => { })).call(root); } catch (e) { }
     try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => { }); } catch (e) { }
@@ -359,8 +365,8 @@
     }
     function updUndo() { undoB.disabled = !undo.length; redoB.disabled = !redo.length; }
     function restore(t) {
-      const keep = sel ? pathOf(sel) : null; const pw = CTS.parseWidgets(t); roots = pw.roots; roots.forEach(norm); curText = t;
-      sel = null; if (keep) allNodes().forEach(n => { if (pathOf(n) === keep) sel = n; }); ms = new Set(sel ? [sel] : []);
+      syncHide(); const keep = sel ? pathOf(sel) : null; const pw = CTS.parseWidgets(t); roots = pw.roots; roots.forEach(norm); curText = t;
+      sel = null; loadHide(); if (keep) allNodes().forEach(n => { if (pathOf(n) === keep) sel = n; }); ms = new Set(sel ? [sel] : []);
       full(); clearTimeout(saveT); saveT = setTimeout(() => opts.onChange && opts.onChange(curText), 250);
     }
     function doUndo() { if (!undo.length) return; redo.push(curText); const t = undo.pop(); restore(t); updUndo(); }
@@ -520,28 +526,43 @@
       collapsed.delete(host); resetOrder(); sel = made[made.length - 1]; ms = new Set(made); commit(true); full(); markMs(); toast2(made.length + ' ' + (kind === 'button' ? 'botones' : 'imágenes') + ' agregados');
     }
     const toast2 = t => { const b = mk('div', { class: 'toast2', style: 'position:absolute;left:50%;top:10%;transform:translateX(-50%);background:#2d3340;padding:.5em 1em;z-index:60;border-radius:.3em' }, t); root.append(b); setTimeout(() => b.remove(), 2200); };
+    function insertTpl(part) {
+      if (!part.widgets) { toast2('Esa plantilla no tiene interfaz'); return; }
+      const pw = CTS.parseWidgets(part.widgets); if (!pw.roots.length) { toast2('Plantilla vacía'); return; }
+      const host = sel && !(sel.kind === 'label') ? sel : roots[0]; const base = host ? depthOf(host) + 1 : 0; const rt = pw.roots;
+      if (host && rt.some(n => base + heightOf(n) > MAX_NIVELES)) { alert('La plantilla excede los ' + MAX_NIVELES + ' niveles de hijos.'); return; }
+      const made = [];
+      rt.forEach(n => { norm(n); n.x = n.x || 0; n.name = uniq(host.kids, (n.name || 'Plantilla').replace(/\s+\d+$/, '')); host.kids.push(n); made.push(n); });
+      collapsed.delete(host); resetOrder(); sel = made[0]; ms = new Set(made); commit(true); full(); markMs(); toast2('Plantilla «' + (part.name || '') + '» agregada');
+    }
     function delNode(n) {
       const list = siblings(n); if (list === roots && roots.length === 1) { alert('No puedes borrar el widget raíz.'); return; }
       const i = list.indexOf(n); list.splice(i, 1); sel = null; resetOrder(); commit(true); full();
     }
-    const MAX_HIJOS = 200;
+    const MAX_NIVELES = 5;
+    const depthOf = n => { let d = 0, c = parent(n); while (c) { d++; c = parent(c); } return d; };
+    const heightOf = n => n.kids.length ? 1 + Math.max(...n.kids.map(heightOf)) : 0;
+    function nivelOk(list, tgt, mode) {
+      const dest = mode === 'in' ? tgt : parent(tgt); const base = dest ? depthOf(dest) + 1 : 0;
+      for (const n of list) if (base + heightOf(n) > MAX_NIVELES) { alert('Máximo ' + MAX_NIVELES + ' niveles de hijos sin contar el padre principal.'); return false; }
+      return true;
+    }
     function moveMany(list, tgt, mode) {
       const L = list.filter(n => { let c = tgt; while (c) { if (c === n) return false; c = parent(c); } return true; });
       const dest = mode === 'in' ? tgt : parent(tgt); const cur = dest ? dest.kids : roots;
-      const incoming = L.filter(n => !cur.includes(n)).length;
-      if (dest && cur.length + incoming > MAX_HIJOS) { alert('«' + dest.name + '» pasaría el límite de ' + MAX_HIJOS + ' hijos (tiene ' + cur.length + ', agregarías ' + incoming + ').'); drawHier(); return; }
+      if (!nivelOk(L, tgt, mode)) { drawHier(); return; }
       const order = flat().map(x => x.n).filter(n => L.includes(n));
       order.forEach(n => siblings(n).splice(siblings(n).indexOf(n), 1));
       if (mode === 'in') { tgt.kids.push(...order); collapsed.delete(tgt); }
       else { const l = siblings(tgt); l.splice(l.indexOf(tgt) + (mode === 'after' ? 1 : 0), 0, ...order); }
-      resetOrder(); commit(true); full();
+      resetOrder(); syncHide(); commit(true); full();
     }
     function moveNode(n, tgt, mode) { // mode: before | after | in
       let c = tgt; while (c) { if (c === n) return; c = parent(c); }
       siblings(n).splice(siblings(n).indexOf(n), 1);
       if (mode === 'in') { tgt.kids.push(n); collapsed.delete(tgt); }
       else { const list = siblings(tgt); list.splice(list.indexOf(tgt) + (mode === 'after' ? 1 : 0), 0, n); }
-      resetOrder(); commit(true); full();
+      resetOrder(); syncHide(); commit(true); full();
     }
 
     /* ---------- jerarquía ---------- */
@@ -560,7 +581,7 @@
         row._n = n;
         row.append(mk('span', { class: 'caret', onclick: ev => { ev.stopPropagation(); if (collapsed.has(n)) collapsed.delete(n); else collapsed.add(n); drawHier(); } }, n.kids.length ? (collapsed.has(n) ? '▶' : '▼') : ''),
           mk('span', { class: 'dh', title: 'Arrastra para cambiar la capa' }, '⠿'), mk('span', { class: 'ic' }, ICON[n.kind]), mk('span', { class: 'nm' }, n.name),
-          mk('span', { class: 'eye', onclick: ev => { ev.stopPropagation(); if (hide.has(n)) hide.delete(n); else hide.add(n); styleNode(n, divOf.get(n)); drawHier(); } }, hide.has(n) ? '🙈' : '👁'));
+          mk('span', { class: 'eye', onclick: ev => { ev.stopPropagation(); if (hide.has(n)) hide.delete(n); else hide.add(n); syncHide(); styleNode(n, divOf.get(n)); drawHier(); } }, hide.has(n) ? '🙈' : '👁'));
         row.addEventListener('pointerdown', ev => rowDown(ev, row, n, !!(ev.target.closest && ev.target.closest('.dh'))));
         pb.append(row);
       });
@@ -578,11 +599,11 @@
         e.preventDefault(); clear(); const el = document.elementFromPoint(e.clientX, e.clientY); const r = el && el.closest && el.closest('.row');
         tgt = null; if (!r || !r._n) return; tgt = r._n; const b = r.getBoundingClientRect(), f = (e.clientY - b.top) / b.height;
         if (f < .3) { mode = 'before'; r.classList.add('drop'); } else if (f > .7 && !(tgt.kids.length && !collapsed.has(tgt))) { mode = 'after'; r.classList.add('dropaf'); }
-        else if (tgt.kind === 'container' || tgt.kind === 'button') { mode = 'in'; r.classList.add('dropin'); } else { mode = f < .5 ? 'before' : 'after'; r.classList.add(f < .5 ? 'drop' : 'dropaf'); }
+        else { mode = 'in'; r.classList.add('dropin'); }
       };
       const end = e => {
         if (e.pointerId !== pid) return; clearTimeout(t); cleanup();
-        if (drag) { clear(); const grp = ms.size > 1 && ms.has(n) ? topOnly() : null; if (tgt && grp && !grp.includes(tgt)) moveMany(grp, tgt, mode); else if (tgt && tgt !== n && !grp) { const dest = mode === 'in' ? tgt : parent(tgt); if (dest && dest !== parent(n) && dest.kids.length + 1 > MAX_HIJOS) { alert('«' + dest.name + '» ya tiene el máximo de ' + MAX_HIJOS + ' hijos.'); drawHier(); } else moveNode(n, tgt, mode); } else drawHier(); } else if (Math.abs(e.clientY - sx) < 8) { if (multi || e.shiftKey || e.ctrlKey || e.metaKey) toggleSel(n); else select(n); }
+        if (drag) { clear(); const grp = ms.size > 1 && ms.has(n) ? topOnly() : null; if (tgt && grp && !grp.includes(tgt)) moveMany(grp, tgt, mode); else if (tgt && tgt !== n && !grp) { if (!nivelOk([n], tgt, mode)) drawHier(); else moveNode(n, tgt, mode); } else drawHier(); } else if (Math.abs(e.clientY - sx) < 8) { if (multi || e.shiftKey || e.ctrlKey || e.metaKey) toggleSel(n); else select(n); }
       };
       function cleanup() { rowDrag = false; removeEventListener('pointermove', mv); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); }
       addEventListener('pointermove', mv, { passive: false }); addEventListener('pointerup', end); addEventListener('pointercancel', end);
@@ -676,12 +697,12 @@
     }
 
     /* ---------- cierre ---------- */
-    function close() {
+    function close(skip) {
       clearTimeout(saveT); removeEventListener('resize', onResize); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
       const t = serialize(); try { if (opts.onChange && t !== opts.text) opts.onChange(t); } catch (e) { }
       try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) { }
       try { screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); } catch (e) { }
-      document.body.style.overflow = bodyOv; root.remove(); opts.onClose && opts.onClose(t);
+      document.body.style.overflow = bodyOv; root.remove(); if (!skip) opts.onClose && opts.onClose(t);
     }
     root.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
     let rowDrag = false;
