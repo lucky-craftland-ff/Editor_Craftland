@@ -1,4 +1,4 @@
-/* ---------- interfaz ---------- */
+
 const cv=$('#cv'),g=cv.getContext('2d');let zoom=10;
 function draw(){
   const W=ST.W,H=ST.H;zoom=Math.max(2,Math.floor(Math.min(720/W,520/H)));cv.width=W*zoom;cv.height=H*zoom;

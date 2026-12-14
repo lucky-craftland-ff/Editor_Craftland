@@ -26,16 +26,29 @@
     }
     return out;
   }
+  async function repoTree(repo){
+    const k='cte_tree_'+repo.owner+'/'+repo.repo;
+    try{const c=JSON.parse(sessionStorage.getItem(k)||'null');if(c&&Date.now()-c.t<600000)return c.tree}catch(e){}
+    const r=await fetch(`https://api.github.com/repos/${repo.owner}/${repo.repo}/git/trees/HEAD?recursive=1`);
+    if(!r.ok) throw new Error(`GitHub API: ${r.status}`);
+    const tree=(await r.json()).tree.filter(x=>x.type==='blob').map(x=>x.path);
+    try{sessionStorage.setItem(k,JSON.stringify({t:Date.now(),tree}))}catch(e){}
+    return tree;
+  }
+  function fromManifest(folder,manifest){
+    const items=manifest && manifest[folder.key];
+    return Array.isArray(items) ? items.map(item=>typeof item==='string'?{name:item,path:`${folder.path}/${item}`,files:null}:{...item,path:item.path||`${folder.path}/${item.name}`}) : [];
+  }
   async function listItems(folder,manifest){
     const repo=githubRepo();
     if(repo){
       try{
-        const entries=await githubContents(repo,folder.path);
-        return entries.filter(x=>x.type==='dir').map(x=>({name:x.name,path:x.path,files:null}));
+        const tree=await repoTree(repo);const pre=folder.path+'/';const byItem=new Map();
+        for(const p of tree){if(!p.startsWith(pre))continue;const rest=p.slice(pre.length),i=rest.indexOf('/');if(i<0)continue;const n=rest.slice(0,i);if(!byItem.has(n))byItem.set(n,[]);byItem.get(n).push(rest.slice(i+1))}
+        return [...byItem].map(([name,files])=>({name,path:pre+name,files}));
       }catch(e){ console.warn(`No se pudo explorar ${folder.path}`,e); }
     }
-    const items=manifest && manifest[folder.key];
-    return Array.isArray(items) ? items.map(item=>typeof item==='string'?{name:item,path:`${folder.path}/${item}`,files:null,...(repo?{}:{local:true})}:{...item,path:item.path||`${folder.path}/${item.name}`,...(repo?{}:{local:true})}) : [];
+    return fromManifest(folder,manifest);
   }
   function pngFromBytes(bytes){
     const sig=[137,80,78,71,13,10,26,10];
@@ -51,7 +64,7 @@
     return new Uint8Array(await r.arrayBuffer());
   }
   async function resolveFiles(folder,item){
-    if(Array.isArray(item.files)) return item.files.map(f=>typeof f==='string'?{name:f,path:`${item.path}/${f}`}:{...f,path:f.path||`${item.path}/${f.name}`});
+    if(Array.isArray(item.files)) return item.files.map(f=>typeof f==='string'?{name:f.split('/').pop(),path:`${item.path}/${f}`}:{...f,path:f.path||`${item.path}/${f.name}`});
     const repo=githubRepo();
     if(repo) return walkDirectory(repo,item.path,item.path);
     // En servidor local estático no existe una API estándar para enumerar carpetas.
@@ -91,9 +104,8 @@
     async list(kind){
       const folder=folders.find(f=>f.kind===kind);if(!folder)return[];
       let manifest={};try{const r=await fetch('data/creator-library.json');if(r.ok)manifest=await r.json()}catch(e){}
-      const items=await listItems(folder,manifest);const out=[];
-      for(const item of items){let cover=null;try{cover=(await readCard(folder,item)).cover}catch(e){}out.push({name:item.name,cover,item})}
-      return out;
+      const items=await listItems(folder,manifest);
+      return Promise.all(items.map(async item=>{let cover=null;try{cover=(await readCard(folder,item)).cover}catch(e){}return{name:item.name,cover,item}}));
     },
     async bytes(kind,item){const folder=folders.find(f=>f.kind===kind);const files=await resolveFiles(folder,item);return buildZip(folder,item,files)}
   };

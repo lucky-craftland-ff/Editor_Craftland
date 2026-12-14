@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pixel Art para Craftland</title>
 <link rel="stylesheet" href="css/styles.css"></head><body>
-<header><h1>Pixel Art para Craftland</h1><small>imagen → plantilla HUD o Fn de script</small></header>
+<header><a href="../../index.html" class="back" style="color:inherit;text-decoration:none;border:1px solid #888;border-radius:8px;padding:6px 12px;margin-right:10px">← Volver al Taller</a><h1>Pixel Art para Craftland</h1><small>imagen → plantilla HUD o Fn de script</small></header>
 <main>
 <aside>
  <div class="card"><h2>1 · Imagen</h2>
@@ -17,6 +17,7 @@
  <div class="card"><h2>2 · Salida</h2>
   <label>Nombre de la plantilla</label><input type="text" id="name" value="Pixel Art">
   <label>Tamaño de cada píxel (unidades del HUD)</label><input type="number" id="px" value="8" min="1" max="60">
+  <label>Destino</label><select id="dest"><option value="descarga">Descargar .zip</option><option value="taller">Abrir en el Taller para editar</option></select>
   <div class="outs" style="margin-top:12px">
    <button class="primary" id="bhud">Plantilla HUD (widgets fijos)</button><small>Cada bloque de color es un widget. Máximo 200.</small>
    <button class="primary" id="bhs">Plantilla HUD que dibuja con script</button><small>HUD vacío + script que crea el dibujo. Sin límite de 200.</small>

@@ -30,10 +30,11 @@ textarea{width:100%;min-height:260px;background:#0d1115;color:#cfe;border:1px so
   <div class="bar" style="margin-top:8px"><label><input type="checkbox" id="auto"> Aprender solo lo nuevo automáticamente</label></div>
  </div>
  <div class="card"><h2>2 · Bloques encontrados</h2>
-  <div class="bar"><input type="text" id="q" placeholder="Filtrar…" style="flex:1"><label><input type="checkbox" id="onlynew" checked> Solo nuevos</label>
+  <div class="bar"><input type="text" id="q" placeholder="Filtrar…" style="flex:1"><select id="flt"><option value="all">Todos</option><option value="new" selected>Nuevos</option><option value="cus">Aprendidos</option><option value="int">Integrados</option></select>
    <button id="selnew">Marcar nuevos</button><button id="selnone">Ninguno</button><button class="p" id="learn">Aprender marcados</button></div>
   <div class="scroll"><table id="tb"><thead><tr><th></th><th>Bloque</th><th>Tipo</th><th>Estado</th><th>×</th></tr></thead><tbody></tbody></table></div>
  </div>
+ <div class="card"><h2>En espera (zip dentro de zip) <span id="nq"></span></h2><div id="queue" style="color:var(--mut)">Nada en espera.</div><div class="bar" style="margin-top:8px"><button id="qall">Leer todos</button></div></div>
  <div class="card"><h2>Registro</h2><div id="log"></div><div class="bar" style="margin-top:8px"><button id="clog">Limpiar</button></div></div>
 </div>
 <div>

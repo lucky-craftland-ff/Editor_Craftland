@@ -137,6 +137,26 @@ Map_.addClient=function(M,gid){
   M.cache[cgid]={text:'',unknown:[],level:'exact',msg:'',enc:Map_.code(M,gid).enc,failed:false};
   M.dirtyGraphs.add(cgid);M.bindDirty=true;return cgid;
 };
+Map_.newGraph=function(M,declare){
+  const gid='GR_'+CTS.uuid();
+  const g=['o',[['id',['s',gid]],['declare',['i',declare]],['lastEditTime',['s',String(Math.floor(Date.now()/1000))]],['graphVarDefines',['a',[]]],['contents',['a',[]]],['canvas',['o',[['positionX',['f',-1200]],['positionY',['f',-300]],['scale',['f',0.2]]]]]]];
+  M.graphs.push(g);M.byId[gid]=g;return gid;
+};
+Map_.addScript=function(M,kind,hudId){
+  const spec=kind==='hud'?{type:22,name:'HudID-'+hudId}:{type:{global:11,team:15,player:14}[kind],name:'forType'};
+  if(!spec.type||(kind==='hud'&&!M.hudByNum(hudId)))return null;
+  const gid=Map_.newGraph(M,0);
+  M.bind.push({type:spec.type,name:spec.name,gid,added:true});
+  M.cache[gid]={text:'',unknown:[],level:'exact',msg:'',enc:M.graphs.length>1&&hasByteEnc(M.graphs[0])?'byte':'l',failed:false};
+  M.dirtyGraphs.add(gid);M.bindDirty=true;return gid;
+};
+Map_.addHud=function(M,name){
+  const id=Math.max(0,...M.huds.map(h=>h.hudId))+1;
+  const text='hud name="HUD" id='+id+' size=1048x590 treename="'+String(name||'Nuevo HUD').replace(/"/g,'')+'"\ncontainer Box pos=0,0 size=100,100\n';
+  const pw=CTS.parseWidgets(text);CTS.layout(pw.roots);
+  const h={hudId:id,name:pw.meta.treeName,meta:Object.assign({},pw.meta,{nextId:1}),roots:pw.roots,orig:null,text,baseText:'',errors:[],pw,dirty:true,added:true};
+  M.huds.push(h);M.dirtyHuds.add(id);return h;
+};
 Map_.pending=function(M){return Object.keys(M.drafts).filter(gid=>M.drafts[gid]!==(M.applied[gid]!==undefined?M.applied[gid]:Map_.code(M,gid).text))};
 /* ---------- HUDs ---------- */
 Map_.setHudText=function(M,hudId,text){
@@ -172,7 +192,7 @@ Map_.save=async function(M,targetSlot){
     });
     f4raw=ld(4,concat(trees));
   }
-  const pd=concat(M.pdF.map(x=>x.f===1?f1raw:(x.f===4&&f4raw)?f4raw:x.raw));
+  const pd=concat([...M.pdF.map(x=>x.f===1?f1raw:(x.f===4&&f4raw)?f4raw:x.raw),...(f4raw&&!M.pdF.some(x=>x.f===4)?[f4raw]:[])]);
   // 2) meta: tamaño y MD5
   let meta=M.meta;
   if(meta&&M.bindDirty){
@@ -404,7 +424,6 @@ function loadTemplate(t){
   const msgs=[fid.msg];if(added.length)msgs.push('Bloques nuevos aprendidos: '+added.join(', '));if(dec.unknown.length)msgs.push('Bloques desconocidos: '+dec.unknown.join(', '));
   toast(msgs.join(' · '),fid.level==='bad'?'warn':'ok');
 }
-/* ---------- plantillas guardadas (extraer sin cargar) ---------- */
 function extractTemplate(t){
   if(t.kind==='object')throw new Error('es una plantilla de objetos');
   const out={kind:t.kind,name:t.name||'',widgets:'',code:'',clientCode:''};let widgetPath=null;
@@ -427,13 +446,12 @@ function pickSaved(host,kinds,onPick){
   const done=async(bytes)=>{try{let ts=await templatesFromBytes(bytes);ts=ts.filter(x=>x.kind!=='object');if(!ts.length){toast('No hay HUD ni script en ese archivo','err');return}let t=ts[0];if(ts.length>1){t=await pickTemplate(ts);if(!t)return}back.remove();onPick(extractTemplate(t))}catch(e){toast('No se pudo leer: '+e.message,'err')}};
   const show=async()=>{
     list.innerHTML='';list.append(el('div',{style:'opacity:.7;grid-column:1/-1'},'Cargando…'));
-    let items=[];try{items=window.CTS_LIBRARY_API?await CTS_LIBRARY_API.list(cur):[]}catch(e){}
-    list.innerHTML='';if(!items.length)list.append(el('div',{style:'opacity:.7;grid-column:1/-1'},'No hay plantillas guardadas aquí. Puedes subir un archivo.'));
-    items.forEach(it=>list.append(el('button',{style:'background:#2a2a38;border:1px solid #444;border-radius:.4em;color:#eee;padding:.4em;text-align:center;cursor:pointer',onclick:async()=>{try{await done(await CTS_LIBRARY_API.bytes(cur,it.item))}catch(e){toast('No se pudo cargar: '+e.message,'err')}}},it.cover?el('img',{src:it.cover,style:'width:100%;border-radius:.3em;display:block;margin-bottom:.3em'}):el('div',{style:'height:4em;opacity:.5'},'Sin portada'),el('small',{},it.name))));
+    let items=[],fail=false;try{items=window.CTS_LIBRARY_API?await CTS_LIBRARY_API.list(cur):[]}catch(e){fail=true}
+    list.innerHTML='';if(!items.length)list.append(el('div',{style:'opacity:.8;grid-column:1/-1'},fail?'No se pudo conectar con la biblioteca. ':'No hay plantillas guardadas aquí.',fail?el('button',{style:'margin-left:.5em',onclick:show},'Reintentar'):null));
+    items.forEach(it=>list.append(el('button',{style:'background:#2a2a38;border:1px solid #444;border-radius:.4em;color:#eee;padding:.4em;text-align:center;cursor:pointer',onclick:async()=>{try{await done(await CTS_LIBRARY_API.bytes(cur,it.item))}catch(e){toast('No se pudo cargar: '+e.message,'err')}}},it.cover?el('img',{src:it.cover,style:'width:100%;border-radius:.3em;display:block;margin-bottom:.3em'}):el('div',{style:'height:4em;opacity:.5'},'Sin portada'),el('div',{style:'font-size:.85em;word-break:break-word'},it.name))));
   };
   const tabs=el('div',{style:'display:flex;gap:.4em'},kinds.map(k=>el('button',{style:'flex:1;padding:.5em;border:0;border-radius:.3em;background:'+(k===cur?'#f5b400':'#333')+';color:'+(k===cur?'#111':'#eee'),onclick:e=>{cur=k;[...tabs.children].forEach((b,i)=>{b.style.background=kinds[i]===cur?'#f5b400':'#333';b.style.color=kinds[i]===cur?'#111':'#eee'});show()}},T[k])));
-  const up=el('input',{type:'file',accept:'.zip,.bytes',style:'display:none'});up.addEventListener('change',async()=>{const f=up.files[0];if(f)await done(new Uint8Array(await f.arrayBuffer()))});
-  box.append(el('h3',{style:'margin:0 0 .5em'},'Plantillas guardadas'),kinds.length>1?tabs:null,list,el('div',{style:'display:flex;gap:.5em'},el('button',{style:'flex:1;padding:.6em;border:0;border-radius:.3em;background:#444;color:#eee',onclick:()=>up.click()},'Subir archivo…'),el('button',{style:'flex:1;padding:.6em;border:0;border-radius:.3em;background:#444;color:#eee',onclick:()=>back.remove()},'Cerrar')),up);
+  box.append(el('h3',{style:'margin:0 0 .5em'},'Plantillas guardadas'),...(kinds.length>1?[tabs]:[]),list,el('button',{style:'padding:.6em;border:0;border-radius:.3em;background:#444;color:#eee',onclick:()=>back.remove()},'Cerrar'));
   host.append(back);show();
 }
 
@@ -797,6 +815,11 @@ function graphPanel(rec){
   hold.addEventListener('input',()=>{clearTimeout(check.t);check.t=setTimeout(check,350)});
   setTimeout(check,0);setTimeout(()=>{if(MS.gotoLine){editor.goto&&editor.goto(MS.gotoLine);MS.gotoLine=0}},40);return box;
 }
+function openMapHudUi(hudId){
+  const h=MAP.hudByNum(hudId);if(!h)return;
+  const rec=MAPS.list(MAP).find(r=>r.kind==='hud'&&r.hudId===hudId&&!r.client);
+  CTSEditor.open({text:h.text,onChange:t=>{h.text=t;MAPS.setHudText(MAP,h.hudId,t)},onClose:()=>render(),switchTo:rec?{label:'🧩 Bloques',fn:()=>openMapBlocks(rec.gid)}:null});
+}
 function openMapBlocks(gid){
   const recs=MAPS.list(MAP),gname={global:'Global',team:'Equipo',player:'Jugador',object:'Objetos',hud:'Script HUD',type:'Otros',other:'Otros'};
   const mkT=r=>({get:()=>MAPS.current(MAP,r.gid),set:v=>{MAP.drafts[r.gid]=v},check:t=>{const x=MAPS.compile(MAP,r.gid,t);return [...x.errors,...x.warnings]}});
@@ -809,7 +832,7 @@ function openMapBlocks(gid){
     if(r.gid===gid||(cl&&cl.gid===gid))start=sc.length;sc.push(o)});
   recs.filter(r=>r.client&&!used.has(r.gid)).forEach(r=>{const o=Object.assign({group:'Script de cliente',label:r.label},mkT(r));if(r.gid===gid)start=sc.length;sc.push(o)});
   const cur=recs.find(r=>r.gid===gid);
-  const h=cur&&cur.hudId!=null?MAP.hudByNum(cur.hudId):null;if(h)sc.widgets=widgetPaths(h.text);
+  const h=cur&&cur.hudId!=null?MAP.hudByNum(cur.hudId):null;if(h){sc.widgets=widgetPaths(h.text);sc.switchTo={label:'🖼 Editor HUD',fn:()=>openMapHudUi(h.hudId)}}
   openBlocks(sc,start,()=>render());
 }
 function mapScriptView(opts){
@@ -817,7 +840,7 @@ function mapScriptView(opts){
   if(!MAP){root.append(noMapCard());return root}
   root.append(mapHeader());
   const recs=MAPS.list(MAP).filter(opts.filter);
-  if(!recs.length){root.append(el('div',{class:'card'},el('p',{},opts.empty)));return root}
+  if(!recs.length){const c=el('div',{class:'card'},el('p',{},opts.empty));if(opts.create)c.append(el('button',{class:'primary',onclick:()=>{const g=MAPS.addScript(MAP,opts.create);if(g){toast('Script agregado');MS.sel[opts.key]=g;render()}else toast('No se pudo agregar','err')}},'＋ Agregar script'));root.append(c);return root}
   let cur=MS.sel[opts.key];if(!recs.find(r=>r.gid===cur))cur=recs[0].gid;MS.sel[opts.key]=cur;
   const card=el('div',{class:'card'});
   if(recs.length>1||opts.alwaysSelect){
@@ -831,13 +854,15 @@ function mapScriptView(opts){
 }
 const viewMapCode=()=>mapScriptView({key:'all',filter:()=>true,alwaysSelect:true,empty:'Este mapa no tiene scripts.'});
 const viewClient=()=>mapScriptView({key:'client',filter:r=>r.client,alwaysSelect:true,empty:'Este mapa no tiene scripts de Cliente. Se crean en el juego (HUD creado desde el apartado «Script Cliente»); guarda el mapa y vuelve a abrirlo aquí.'});
-const viewGlobal=()=>mapScriptView({key:'global',filter:r=>!r.client&&r.kind==='global',empty:'Este mapa no tiene Script Global. Créalo en el juego (agrega cualquier bloque al script Global), guarda el mapa y vuelve a abrirlo aquí.'});
-const viewTeam=()=>mapScriptView({key:'team',filter:r=>!r.client&&r.kind==='team',empty:'Este mapa no tiene Script del Equipo. Créalo en el juego (agrega cualquier bloque al script del Equipo), guarda el mapa y vuelve a abrirlo aquí.'});
-const viewPlayer=()=>mapScriptView({key:'player',filter:r=>!r.client&&r.kind==='player',empty:'Este mapa no tiene Script del Jugador. Créalo en el juego (agrega cualquier bloque al script del Jugador), guarda el mapa y vuelve a abrirlo aquí.'});
+const viewGlobal=()=>mapScriptView({key:'global',filter:r=>!r.client&&r.kind==='global',empty:'Este mapa no tiene Script Global.',create:'global'});
+const viewTeam=()=>mapScriptView({key:'team',filter:r=>!r.client&&r.kind==='team',empty:'Este mapa no tiene Script del Equipo.',create:'team'});
+const viewPlayer=()=>mapScriptView({key:'player',filter:r=>!r.client&&r.kind==='player',empty:'Este mapa no tiene Script del Jugador.',create:'player'});
 /* HUDs del mapa */
 function viewMapHuds(){
   const root=el('section',{class:'view'});if(!MAP){root.append(noMapCard());return root}
   root.append(mapHeader());
+  const nuevo=el('button',{class:'primary',onclick:()=>{const n=prompt('Nombre del HUD nuevo','Nuevo HUD');if(n===null)return;const h=MAPS.addHud(MAP,n);MS.hud=h.hudId;A.S().tab='mhud';save();render()}},'＋ Nuevo HUD');
+  root.append(el('div',{class:'bar'},nuevo));
   if(!MAP.huds.length){root.append(el('div',{class:'card'},el('p',{},'Este mapa no tiene HUDs.')));return root}
   const grid=el('div',{class:'hudgrid'});
   MAP.huds.forEach(h=>{const cv=el('canvas',{class:'preview thumb'});const nsc=MAPS.list(MAP).filter(r=>r.kind==='hud'&&r.hudId===h.hudId).length;
@@ -860,13 +885,13 @@ function viewMapHud(){
     hold.addEventListener('input',()=>{clearTimeout(check.t);check.t=setTimeout(check,300)});
     const add=el('select',{onchange:e=>{const v=e.target.value;if(!v)return;const lines={container:'container Nombre pos=0,0 size=100,100',image:'image Nombre pos=0,0 size=100,100 color=#FFFFFF sprite=T_34_M_WS_ICON_SQUARE',label:'label Nombre pos=0,0 size=200,30 text="Texto" font=20 align=center color=#FFFFFF',button:'button Nombre pos=0,0 size=120,50 color=#FFFFFF01'};ed.insert&&ed.insert(lines[v]);e.target.value=''}},el('option',{value:''},'＋ Widget…'),['container','image','label','button'].map(k=>el('option',{value:k},k)));
     const reset=el('button',{class:'ghost',onclick:()=>{if(!confirm('¿Descartar los cambios de la interfaz de este HUD?'))return;MAPS.setHudText(MAP,h.hudId,h.baseText);render()}},'Descartar cambios');
-    const visual=el('button',{class:'primary',onclick:()=>CTSEditor.open({text:h.text,onChange:t=>{h.text=t;MAPS.setHudText(MAP,h.hudId,t)},onClose:()=>render()})},'🖼 Editor visual (pantalla completa)');
+    const visual=el('button',{class:'primary',onclick:()=>openMapHudUi(h.hudId)},'🖼 Editor visual (pantalla completa)');
     const left=el('div',{},el('div',{class:'bar'},add,reset,visual),hold,prob);
     const right=el('div',{class:'prev'},el('h4',{},'Vista previa (aproximada)'),canvas);
     card.append(el('div',{class:'two'},left,right));setTimeout(check,0);setTimeout(()=>{if(MS.gotoLine){ed.goto&&ed.goto(MS.gotoLine);MS.gotoLine=0}},40);
   }else{
     const recs=MAPS.list(MAP).filter(r=>r.kind==='hud'&&r.hudId===h.hudId&&!r.client);
-    if(!recs.length)card.append(el('p',{},'Este HUD no tiene script.'));
+    if(!recs.length)card.append(el('p',{},'Este HUD no tiene script.'),el('button',{class:'primary',onclick:()=>{if(MAPS.addScript(MAP,'hud',h.hudId)){toast('Script agregado');render()}}},'＋ Agregar script al HUD'));
     else{let cur=MS.sel.hudscript;if(!recs.find(r=>r.gid===cur))cur=recs[0].gid;MS.sel.hudscript=cur;
       if(recs.length>1)card.append(el('label',{},'Script del HUD',el('select',{onchange:e=>{MS.sel.hudscript=e.target.value;render()}},recs.map(r=>el('option',{value:r.gid,selected:r.gid===cur},r.label+' · '+r.gid.slice(3,11))))));
       card.append(graphPanel(recs.find(r=>r.gid===cur)))}
@@ -1092,6 +1117,7 @@ function init(){
   render();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+try{const e=JSON.parse(localStorage.getItem('cte_envio')||'null');if(e&&e.data&&Date.now()-e.t<3600000){localStorage.removeItem('cte_envio');setTimeout(async()=>{try{const u=Uint8Array.from(atob(e.data),c=>c.charCodeAt(0));await importZip(new File([u],e.name,{type:'application/zip'}))}catch(err){toast('No se pudo abrir lo enviado: '+err.message,'err')}},400)}else if(e)localStorage.removeItem('cte_envio')}catch(e){}
 })(window);
 
 

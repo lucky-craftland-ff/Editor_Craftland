@@ -1,4 +1,4 @@
-/* ---------- generación de código ---------- */
+
 const nm=()=>$('#name').value.trim()||'Pixel Art';
 function hudWidgets(px){
   const rs=rects();const X0=-ST.W*px/2,Y0=ST.H*px/2;const f=v=>Number.isInteger(v)?String(v):String(Math.round(v*100)/100);

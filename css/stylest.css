@@ -108,3 +108,28 @@
     .catalog-box { height:calc(100dvh - 220px); }
     #grid.grid { grid-template-columns:repeat(auto-fill,minmax(44px,1fr)) !important; grid-auto-rows:54px !important; }
   }
+
+  /* Diseño 2 · Neón */
+  html[data-design="2"] { --bg:#0b1020 !important; --p1:#121a33 !important; --p2:#1b2750 !important; --line:#2c3a6e !important; --tx:#e6f0ff !important; --mut:#8fa3d6 !important; --acc:#22d3ee !important; --acc2:#7c3aed !important; }
+  html[data-design="2"] body { background:radial-gradient(1200px 600px at 80% -10%,#1d2a63 0%,transparent 60%),radial-gradient(900px 500px at -10% 110%,#3b1d63 0%,transparent 55%),var(--bg); }
+  html[data-design="2"] header.app { background:rgba(11,16,32,.85); backdrop-filter:blur(8px); border-bottom-color:#22d3ee55; }
+  html[data-design="2"] .catalog-box { border-radius:18px; border-color:#22d3ee55; box-shadow:0 0 0 1px #22d3ee22,0 12px 40px rgba(0,0,0,.45); }
+  html[data-design="2"] #grid .card-item { border-radius:14px; border-color:#2c3a6e; background:linear-gradient(160deg,#16214a,#0f1733); }
+  html[data-design="2"] #grid .card-item:hover { border-color:#22d3ee; box-shadow:0 0 14px #22d3ee66; transform:translateY(-2px); }
+  html[data-design="2"] .filters select, html[data-design="2"] .filters button, html[data-design="2"] .search-wrap input, html[data-design="2"] .pager button { border-color:#2c3a6e; border-radius:10px; }
+  html[data-design="2"] .filters button:hover, html[data-design="2"] .pager button:hover:not(:disabled) { border-color:#22d3ee; color:#22d3ee; }
+  html[data-design="2"] .search-wrap input:focus { outline:2px solid #22d3ee; }
+  /* Diseño 3 · Papel */
+  html[data-design="3"] { --bg:#f4efe4 !important; --p1:#fffdf7 !important; --p2:#efe7d4 !important; --line:#2b2b2b !important; --tx:#1f1f1f !important; --mut:#6b6250 !important; --acc:#d9480f !important; --acc2:#b8860b !important; }
+  html[data-design="3"] body { background:var(--bg); font-family:Georgia,'Times New Roman',serif; }
+  html[data-design="3"] header.app { background:var(--bg); border-bottom:3px double var(--line); }
+  html[data-design="3"] header.app .logo { font-size:20px; text-transform:uppercase; letter-spacing:2px; }
+  html[data-design="3"] .catalog-box { border-radius:2px; border:2px solid var(--line); box-shadow:6px 6px 0 var(--line); }
+  html[data-design="3"] #grid .card-item { border-radius:2px; border:1.5px solid var(--line); background:#fff; box-shadow:2px 2px 0 var(--line); }
+  html[data-design="3"] #grid .card-item:hover { background:#fff3d6; border-color:var(--acc); transform:translate(-1px,-1px); box-shadow:3px 3px 0 var(--acc); }
+  html[data-design="3"] .filters select, html[data-design="3"] .filters button, html[data-design="3"] .search-wrap input, html[data-design="3"] .pager button, html[data-design="3"] header.app a.back { border-radius:2px; border-width:1.5px; background:#fff; }
+  html[data-design="3"] .search-wrap input:focus { outline:2px solid var(--acc); }
+  html[data-design="3"] .dlg, html[data-design="3"] .modal .dlg { border-radius:2px; border:2px solid var(--line); }
+  html[data-design="3"] .modal { background:rgba(31,31,31,.55); }
+
+  html[data-design="2"] .color-control, html[data-design="3"] .color-control { display:none; }

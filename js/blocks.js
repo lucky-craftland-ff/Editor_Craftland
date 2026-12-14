@@ -19,6 +19,7 @@
 .cbe .hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;color:#777;font-size:1.5em;pointer-events:none;width:60%;line-height:1.5}
 .cbe .hint b{color:#d4a017;font-weight:400}
 /* bloques */
+.cbe .stack.lse{z-index:3}
 .cbe .swb{background:#f5b400;color:#111;border:0;border-radius:.3em;padding:0 .9em;font-weight:700;font-size:1.15em;min-height:2.2em}
 .cbe .cswatch{width:2.2em;height:1.6em;border:2px solid #fff;border-radius:.3em;padding:0}
 .cbe .cgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:.4em}.cbe .cchip{height:2.4em;border:2px solid #fff6;border-radius:.3em;padding:0}
@@ -634,7 +635,7 @@
         return;
       }
       palBody.append(mk('h3', {}, 'Variable'));
-      palBody.append(palItem(T2('Variable temporal', C.variable, () => ({ k: 'var', names: [{ n: uniq('variable', x => d.loc.includes(x)), t: 'Bool' }], init: { k: 'bool', v: false } }))));
+      palBody.append(palItem(T2('Variable temporal', C.variable, () => ({ k: 'var', names: [{ n: uniq('variable', x => d.loc.includes(x)), t: 'Bool' }], init: EMPTY() }))));
       palBody.append(mk('button', { class: 'ybtn', onclick: varModal }, 'CREAR VARIABLE'));
       const gv = allGv().filter(s => !s.extern);
       gv.forEach(s => palBody.append(mk('div', { class: 'vrow' }, mk('span', { class: 'ty' }, tES(s.type || 'any')), chipOf(s.name, true), mk('button', { class: 'x', title: 'Eliminar variable', onclick: () => { const l = items.indexOf(s); items.splice(l, 1); pos.splice(l, 1); commit(true); renderPal(); } }, 'ⓧ'))));
@@ -814,7 +815,8 @@
 
     /* ---------- barra superior / derecha ---------- */
     const GI = { Global: '🌐', Equipo: '👥', Jugador: '🏃', 'Script HUD': '▣', HUD: '▣', 'Punto de Inicio': '⚑' };
-    const grpOf = () => { const g = []; scripts.forEach((s, i) => { let x = g.find(y => y.name === s.group); if (!x) g.push(x = { name: s.group, ix: [] }); x.ix.push(i); }); return g; };
+    const gOpen = new Set();
+    const grpOf = () => { const g = []; scripts.forEach((s, i) => { let x = g.find(y => y.name === s.group); if (!x) g.push(x = { name: s.group, ix: [], get open() { return gOpen.has(this.name); }, set open(v) { v ? gOpen.add(this.name) : gOpen.delete(this.name); } }); x.ix.push(i); }); return g; };
     const dd1 = mk('div', { class: 'dd', style: 'display:none' }), dd2 = mk('div', { class: 'dd', style: 'display:none' });
     const s1 = mk('div', { class: 'sel1', style: 'position:relative' }), s2 = mk('div', { class: 'sel1', style: 'position:relative' });
     const lab1 = mk('span', {}), lab2 = mk('span', {});
@@ -840,7 +842,7 @@
       });
     }
     function pickScript(i) { flush(); si = i; if (!scripts[si].client) clientMode = false; dd1.style.display = 'none'; s1.classList.remove('on'); updTop(); load(); }
-    const swB = opts.switchTo ? mk('button', { class: 'swb', onclick: () => { const f = opts.switchTo.fn; close(true); f(); } }, opts.switchTo.label) : null;
+    const swB = opts.switchTo ? mk('button', { class: 'swb', onclick: () => { const f = opts.switchTo.fn; const rm = close(true, true); f(); rm(); } }, opts.switchTo.label) : null;
     const topr = mk('div', { class: 'topr' }, swB, s1, s2), xb = mk('button', { class: 'xb', onclick: () => close() }, '✕');
     const undoB = mk('button', { onclick: doUndo }, mk('b', {}, '↶')), redoB = mk('button', { onclick: doRedo }, mk('b', {}, '↷'));
     function updUndo() { undoB.disabled = !undo.length; redoB.disabled = !redo.length; undoB.style.opacity = undo.length ? 1 : .3; redoB.style.opacity = redo.length ? 1 : .3; }
@@ -961,14 +963,15 @@
     /* ---------- montaje y cierre ---------- */
     const rotMsg = mk('div', { class: 'rot' }, 'Gira el teléfono a horizontal para usar el editor de bloques.');
     const chkOri = () => { root.classList.toggle('portrait', innerHeight > innerWidth * 1.05 && innerWidth < 800); root.classList.toggle('mob', innerHeight < 560 || (matchMedia && matchMedia('(pointer:coarse)').matches)); };
-    const onResize = () => chkOri(); addEventListener('resize', onResize); chkOri();
+    const t0 = Date.now(); const onResize = () => { chkOri(); if (Date.now() - t0 > 900 && root.classList.contains('portrait')) close(); }; addEventListener('resize', onResize); chkOri();
     root.append(cv, hint, pal, topr, rr, dbg, zm, bin, xb, rotMsg);
     root.addEventListener('touchmove', e => { if (drag) e.preventDefault(); }, { passive: false });
     const bodyOv = document.body.style.overflow; document.body.style.overflow = 'hidden';
     document.body.append(root); try { root.requestFullscreen && root.requestFullscreen().catch(() => { }); } catch (e) { }
     try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => { }); } catch (e) { }
-    function close(skip) {
+    function close(skip, keep) {
       flush(); clearTimeout(checkT); removeEventListener('resize', onResize); removeEventListener('keydown', kd, true); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+      if (keep) { document.body.style.overflow = bodyOv; return () => root.remove(); }
       try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) { } try { screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); } catch (e) { }
       document.body.style.overflow = bodyOv; root.remove(); if (!skip) opts.onClose && opts.onClose();
     }

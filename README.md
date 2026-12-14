@@ -197,3 +197,15 @@ Botón «🧩 Bloques (pantalla completa)» en las pestañas de Script (plantill
 - `tools/pixel-art/`: generador de pixel art dividido en archivos (usa `js/core.js`).
 - `tools/aprendiz/`: herramienta oculta (sin enlaces) que aprende bloques desde .zip/.bytes y los guarda en el mismo almacenamiento del Taller; muestra si ya existen, con registro, código editable y selección manual o automática.
 - Se quitó el botón «Aprender .bytes».
+
+## Ronda 6
+
+- Plantillas guardadas: lista con nombre bajo la portada, sin subida de archivos; la biblioteca se explora con una sola consulta y respaldo local para no agotar el límite de la API.
+- Editores en pantalla completa: se cierran al pasar a vertical en el teléfono; al cambiar entre HUD y bloques se mantiene el modo horizontal. El cambio también está en los HUDs del mapa.
+- Mapa: se pueden agregar scripts Global, de Equipo, de Jugador y de HUD cuando faltan, y crear HUDs nuevos.
+- Selector de scripts del editor de bloques: los grupos (Objetos, Script HUD) ya se expanden.
+- Bloques: los sueltos quedan encima; «Variable temporal» sin valor inicial.
+- Selector de sprites: categorías por rareza y por tipo de ítem.
+- Items: tres diseños (selector junto a los filtros).
+- Pixel Art: botón de regreso y opción de abrir lo generado en el Taller.
+- Aprendiz: lee mapas y subcarpetas, deja los zip anidados en espera y filtra por Todos / Nuevos / Aprendidos / Integrados.

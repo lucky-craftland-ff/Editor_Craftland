@@ -17,6 +17,7 @@
       document.documentElement.style.setProperty('--custom-acc', colors.accent);
     }
   } catch(e) {}
+  try { document.documentElement.setAttribute('data-design', localStorage.getItem('cte_items_design') || '1'); } catch(e) {}
 })();
 </script>
 
@@ -29,6 +30,7 @@
     <input id="q" type="search" placeholder="     Buscar por nombre, ID, icono o descripción…" autocomplete="off">
   </div>
   <div class="filters">
+    <select id="f-design" title="Diseño de la página"><option value="1">Diseño 1 · Clásico</option><option value="2">Diseño 2 · Neón</option><option value="3">Diseño 3 · Papel</option></select>
     <select id="f-type" title="Tipo">
       <option value="">Todos los tipos</option>
     </select>
@@ -67,6 +69,7 @@
   </section>
 </main>
 
+<script>(function(){var s=document.getElementById("f-design");if(!s)return;var d=document.documentElement.getAttribute("data-design")||"1";s.value=d;s.addEventListener("change",function(){document.documentElement.setAttribute("data-design",s.value);try{localStorage.setItem("cte_items_design",s.value)}catch(e){}})})();</script>
 <script src="js/core.js" defer></script>
 <script src="js/items-export.js" defer></script>
 <script src="js/appt.js" defer></script>

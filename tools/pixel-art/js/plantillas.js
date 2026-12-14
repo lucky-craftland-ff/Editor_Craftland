@@ -1,4 +1,4 @@
-/* ---------- construir plantillas ---------- */
+
 function widgetIdMap(roots){const m={};const w=n=>{m[n.path.join('/')]=n.id;n.kids.forEach(w)};roots.forEach(w);return m}
 async function buildHud(widgetsText,code){
   const pw=CTS.parseWidgets(widgetsText);const er=pw.errors.filter(e=>e.level==='error');if(er.length)throw new Error('HUD: '+er[0].msg);
@@ -26,5 +26,9 @@ async function run(kind){
       zip=await buildHud(h.text,`on awake:\n    set((ThisEntity() as CustomHud), "CustomHud", "CustomHud.Depth", 99999)\n`);name='HudTemplate '+safeName(nm())}
     else if(kind==='fn'){zip=await buildScript(HELP+'\n'+fnCode());name='BlockTemplate '+safeName(nm())+' Fn'}
     else{const w=`hud name="${nm().replace(/"/g,"'")}" id=2 size=1048x590\ncontainer Box pos=0,0 size=100,100\n    container Arte pos=0,0 size=100,100\n`;zip=await buildHud(w,hudWithScriptCode());name='HudTemplate '+safeName(nm())+' (script)'}
+    if(document.getElementById('dest').value==='taller'){
+      let bin='';for(let i=0;i<zip.length;i+=8192)bin+=String.fromCharCode.apply(null,zip.subarray(i,i+8192));
+      try{localStorage.setItem('cte_envio',JSON.stringify({name:name+'.zip',data:btoa(bin),t:Date.now()}))}catch(e){throw new Error('No se pudo enviar al Taller (almacenamiento lleno)')}
+      location.href='../../index.html';return}
     download(name+'.zip',zip,'application/zip');toast('«'+name+'.zip» generado','ok')
   }catch(e){toast(e.message,'err')}finally{ST.busy=false}}

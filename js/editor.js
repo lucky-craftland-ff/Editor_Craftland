@@ -226,6 +226,7 @@
       const B = Object.entries(CATS_BUILTIN);
       if (c === '*todos' || c.startsWith('b:')) B.forEach(([k, a]) => { if (c === '*todos' || c === 'b:' + k) a.forEach(x => list.push({ sp: x, label: x })); });
       if (c === 'f:' || c === 'r:') (c === 'f:' ? favs() : recs()).forEach(sp => { const it = BYID.get(sp.replace('*', '')); list.push({ sp, label: it ? it.name : sp, it }); });
+      if (DB && (c.startsWith('q:') || c.startsWith('y:'))) DB.forEach(x => { if (c.startsWith('q:') ? x.Rare === c.slice(2) : x.itemType === c.slice(2)) list.push({ sp: '*' + x.itemID, label: x.name || ('ID ' + x.itemID), it: x }); });
       if (DB && (c === '*todos' || c.startsWith('t:'))) DB.forEach(x => { if (c !== '*todos' && c !== 't:' + x.type) return; list.push({ sp: '*' + x.itemID, label: x.name || ('ID ' + x.itemID), it: x }); });
       if (t) list = list.filter(e => e.sp.toLowerCase().includes(t) || (e.label || '').toLowerCase().includes(t) || (e.it && (e.it.icon || '').toLowerCase().includes(t)));
       draw();
@@ -236,6 +237,11 @@
       Object.keys(CATS_BUILTIN).forEach(k => sel.append(mk('option', { value: 'b:' + k }, k.toUpperCase())));
       const cnt = {}; (DB || []).forEach(x => cnt[x.type] = (cnt[x.type] || 0) + 1);
       Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).forEach(k => sel.append(mk('option', { value: 't:' + k }, (CAT_ES[k] || k).toUpperCase() + ' (' + cnt[k] + ')')));
+      const RZ = { WHITE: 'Blanco', GREEN: 'Verde', BLUE: 'Azul', PURPLE: 'Morado', PURPLE_PLUS: 'Morado+', ORANGE: 'Naranja', ORANGE_PLUS: 'Naranja+', RED: 'Rojo', NONE: 'Sin rareza' };
+      const rc = {}, tc = {}; (DB || []).forEach(x => { rc[x.Rare] = (rc[x.Rare] || 0) + 1; tc[x.itemType] = (tc[x.itemType] || 0) + 1; });
+      const ordR = Object.keys(RZ).filter(k => rc[k]); Object.keys(rc).forEach(k => { if (!ordR.includes(k)) ordR.push(k); });
+      if (ordR.length) { const g = mk('optgroup', { label: 'POR RAREZA' }); ordR.forEach(k => g.append(mk('option', { value: 'q:' + k }, (RZ[k] || k).toUpperCase() + ' (' + rc[k] + ')'))); sel.append(g); }
+      const ordT = Object.keys(tc).sort((a, b) => tc[b] - tc[a]); if (ordT.length) { const g = mk('optgroup', { label: 'POR TIPO DE ÍTEM' }); ordT.forEach(k => g.append(mk('option', { value: 'y:' + k }, k + ' (' + tc[k] + ')'))); sel.append(g); }
       if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
     };
     fillCats(); refilter(); loadDB().then(() => { fillCats(); refilter(); });
@@ -297,7 +303,7 @@
     const bgb = mk('button', { class: 'bgbtn', onclick: () => { bgOn = !bgOn; root.classList.toggle('nobg', !bgOn); bgb.firstChild.textContent = bgOn ? '👁' : '🙈'; } }, mk('span', {}, '👁'), 'Capa de fondo');
     const zoom = mk('div', { class: 'zoom' }, mk('button', { onclick: () => zoomBy(1.2) }, '+'), mk('button', { onclick: () => zoomBy(1 / 1.2) }, '−'), mk('button', { onclick: fit }, '⤢'));
     const closeB = mk('button', { class: 'close', onclick: () => close() }, '✕');
-    const swB = opts.switchTo ? mk('button', { class: 'swb', onclick: () => { const f = opts.switchTo.fn; close(true); f(); } }, opts.switchTo.label) : null;
+    const swB = opts.switchTo ? mk('button', { class: 'swb', onclick: () => { const f = opts.switchTo.fn; const rm = close(true, true); f(); rm(); } }, opts.switchTo.label) : null;
     const rotMsg = mk('div', { class: 'rot' }, 'Gira el teléfono a horizontal para usar el editor.');
     root.append(viewEl, coords, hier, prop, tools, mk('div', { class: 'undo' }, undoB, mk('i'), redoB), bgb, zoom, closeB, swB, rotMsg);
     document.body.append(root);
@@ -310,7 +316,7 @@
     function applyView() { stage.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.k})`; refreshHandles(); }
     function fit() { const r = viewEl.getBoundingClientRect(); const k = Math.min(r.width * .6 / W, r.height * .78 / H); view.k = k; view.x = (r.width - W * k) / 2; view.y = (r.height - H * k) / 2 + r.height * .01; applyView(); }
     function zoomBy(f, cx, cy) { const r = viewEl.getBoundingClientRect(); cx = cx == null ? r.width / 2 : cx - r.left; cy = cy == null ? r.height / 2 : cy - r.top; const nk = clamp(view.k * f, .05, 8); view.x = cx - (cx - view.x) * (nk / view.k); view.y = cy - (cy - view.y) * (nk / view.k); view.k = nk; applyView(); }
-    const onResize = () => { chkOri(); fit(); };
+    const t0 = Date.now(); const onResize = () => { chkOri(); fit(); if (Date.now() - t0 > 900 && root.classList.contains('portrait')) close(); };
     addEventListener('resize', onResize);
 
     /* ---------- render del escenario ---------- */
@@ -697,9 +703,10 @@
     }
 
     /* ---------- cierre ---------- */
-    function close(skip) {
+    function close(skip, keep) {
       clearTimeout(saveT); removeEventListener('resize', onResize); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
       const t = serialize(); try { if (opts.onChange && t !== opts.text) opts.onChange(t); } catch (e) { }
+      if (keep) { document.body.style.overflow = bodyOv; return () => root.remove(); }
       try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) { }
       try { screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); } catch (e) { }
       document.body.style.overflow = bodyOv; root.remove(); if (!skip) opts.onClose && opts.onClose(t);

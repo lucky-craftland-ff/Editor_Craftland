@@ -6,7 +6,7 @@ const hex2=n=>n.toString(16).padStart(2,'0').toUpperCase();
 const colHex=c=>'#'+hex2(c[0])+hex2(c[1])+hex2(c[2]);
 function download(name,bytes,mime){const b=new Blob([bytes],{type:mime||'application/octet-stream'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
 const safeName=s=>(s||'PixelArt').trim().replace(/[\\/:*?"<>|]+/g,'_').slice(0,80)||'PixelArt';
-/* ---------- PNG RGB ---------- */
+
 async function rgbPng(c){
   const W=c.width,H=c.height,px=c.getContext('2d').getImageData(0,0,W,H).data;
   const raw=new Uint8Array((W*3+1)*H);let o=0;
@@ -29,8 +29,8 @@ async function coverPng(W,H){
   const s=Math.min((W-12)/ST.W,(H-12)/ST.H);const a=artCanvas(Math.max(1,Math.round(s*4)),null);
   g.imageSmoothingEnabled=false;const w=ST.W*s,h=ST.H*s;g.drawImage(a,(W-w)/2,(H-h)/2,w,h);
   return rgbPng(c)}
-/* ---------- cuantización (median cut) ---------- */
-function medianCut(px,n){ // px: array [r,g,b]
+
+function medianCut(px,n){
   let boxes=[px.slice()];
   while(boxes.length<n){
     let bi=-1,br=-1,ch=0;
@@ -55,7 +55,7 @@ function genFromSource(){
   ST.grid=grid;ST.pal=pal;ST.sel=Math.min(ST.sel,pal.length-1);
 }
 function blank(){ST.grid=new Array(ST.W*ST.H).fill(-1);ST.pal=[[255,255,255],[0,0,0],[255,0,0],[0,170,255],[255,200,0],[60,200,90]];ST.sel=1;ST.src=null;ST.srcName=''}
-/* ---------- geometría: rectángulos y franjas ---------- */
+
 function rects(){
   const W=ST.W,H=ST.H,seen=new Uint8Array(W*H),out=[];
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
@@ -65,7 +65,7 @@ function rects(){
     for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++)seen[(y+yy)*W+x+xx]=1;
     out.push({x,y,w,h,c})}
   return out}
-function runs(){ // por fila: [x,w,c,...]
+function runs(){
   const W=ST.W,rows=[];
   for(let y=0;y<ST.H;y++){const r=[];let x=0;while(x<W){const c=ST.grid[y*W+x];if(c<0){x++;continue}let w=1;while(x+w<W&&ST.grid[y*W+x+w]===c)w++;r.push(x,w,c);x+=w}rows.push(r)}
   return rows}

@@ -1,5 +1,48 @@
 {
-  "worlds": [],
-  "huds": [],
-  "scripts": []
+ "worlds": [
+  {
+   "name": "Mapa de Pruebas Mini",
+   "files": [
+    "ProjectData_slot_1.bytes",
+    "ProjectData_slot_1.meta",
+    "ProjectEditRecord_slot_1.meta",
+    "ProjectEditRecord_slot_1.meta.json",
+    "SceneReview_1.bytes",
+    "UserLevelData_1.bytes",
+    "UserLevelData_C_1.bytes"
+   ]
+  }
+ ],
+ "huds": [
+  {
+   "name": "EMOTES  (Visual)",
+   "files": [
+    "c740c2de-ead5-4253-9e1b-75aea0228b60/Cover.bytes",
+    "c740c2de-ead5-4253-9e1b-75aea0228b60/TemplateData.bytes"
+   ]
+  },
+  {
+   "name": "Pixel Art  [Minecraft]",
+   "files": [
+    "24279a2a-b904-4d32-b37e-42d804c20a91/Cover.bytes",
+    "24279a2a-b904-4d32-b37e-42d804c20a91/TemplateData.bytes"
+   ]
+  },
+  {
+   "name": "Pixel Art  [Need for Speed]",
+   "files": [
+    "7ec3a1fb-ab6b-4853-8270-4c7b768244e3/Cover.bytes",
+    "7ec3a1fb-ab6b-4853-8270-4c7b768244e3/TemplateData.bytes"
+   ]
+  }
+ ],
+ "scripts": [
+  {
+   "name": "Resumir Cantidad [Int]",
+   "files": [
+    "74d092cf-a1b1-438d-a0e2-f7a2477402aa/Cover.bytes",
+    "74d092cf-a1b1-438d-a0e2-f7a2477402aa/TemplateData.bytes"
+   ]
+  }
+ ]
 }

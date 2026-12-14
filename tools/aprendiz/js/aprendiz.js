@@ -1,6 +1,6 @@
 const KEY='cts_estado_v1';
 const $=s=>document.querySelector(s);
-const FOUND=new Map(); // nombre -> {name, def, count, source}
+const FOUND=new Map();
 let current=null;
 function log(msg,k){const d=document.createElement('div');d.className=k||'';d.textContent=new Date().toLocaleTimeString()+'  '+msg;$('#log').append(d);$('#log').scrollTop=1e9}
 function readStore(){try{const t=localStorage.getItem(KEY);return t?JSON.parse(t):{}}catch(e){return{}}}
@@ -18,29 +18,55 @@ function walkNames(graph,out){
     else if(v[0]==='a')v[1].forEach(w);
   })(graph);
 }
-function graphsOf(t){
-  if(!t.graphBytes)return[];
-  const top=CTS.parseGraph(t.graphBytes);const e=top.find(([k])=>k==='graphs'||k==='graph');if(!e)return[];
-  return e[1][0]==='a'?e[1][1]:[e[1]];
+const QUEUE=[];
+function graphsFromTop(top){const e=top.find(([k])=>k==='graphs'||k==='graph');if(!e)return[];return e[1][0]==='a'?e[1][1]:[e[1]]}
+function graphsOfBytes(name,data){
+  if(/(^|\/)ProjectData_slot_\d+\.bytes$/.test(name)){
+    const f1=CTS.fields(data).find(x=>x.f===1);if(!f1)return[];const gz=CTS.fields(f1.pl).find(x=>x.f===1);if(!gz)return[];
+    return graphsFromTop(CTS.parseGraph(CTS.gunzip(gz.pl)));
+  }
+  const t=CTS.readTemplateRaw(data,null);
+  if(t.graphBytes)return graphsFromTop(CTS.parseGraph(t.graphBytes));
+  return[];
 }
-async function ingest(file){
-  const bytes=new Uint8Array(await file.arrayBuffer());let ts;
-  try{ts=(bytes[0]===0x50&&bytes[1]===0x4B)?CTS.readTemplates(bytes):[CTS.readTemplateRaw(bytes,null)]}catch(e){log(file.name+': no se pudo leer ('+e.message+')','e');return}
+function takeGraphs(gs,label){
   let n=0;
-  for(const t of ts){for(const g of graphsOf(t)){
+  for(const g of gs){
     const counts={};walkNames(g,counts);
     const tmp={};const saved=CTS.CUSTOM;CTS.CUSTOM={};
-    try{CTS.learnBlocks(g,tmp,file.name)}finally{CTS.CUSTOM=saved}
+    try{CTS.learnBlocks(g,tmp,label)}finally{CTS.CUSTOM=saved}
     for(const nm in counts){
-      const f=FOUND.get(nm)||{name:nm,def:tmp[nm]||null,count:0,source:file.name};
+      const f=FOUND.get(nm)||{name:nm,def:tmp[nm]||null,count:0,source:label};
       f.count+=counts[nm];if(!f.def&&tmp[nm])f.def=tmp[nm];FOUND.set(nm,f);n++;
     }
-  }}
-  log(file.name+': '+ts.length+' plantilla(s), '+n+' referencias de bloque','o');
+  }
+  return n;
 }
+function scan(bytes,label){
+  const isZip=bytes[0]===0x50&&bytes[1]===0x4B;
+  if(!isZip){
+    try{const n=takeGraphs(graphsOfBytes(label,bytes),label);log(label+': '+n+' referencias','o')}catch(e){log(label+': no se pudo leer ('+e.message+')','e')}
+    return;
+  }
+  let ents;try{ents=CTS.zipRead(bytes)}catch(e){log(label+': zip inválido ('+e.message+')','e');return}
+  let files=0,graphs=0;
+  for(const e of ents){
+    if(!e.data||!e.data.length||/\/$/.test(e.name))continue;
+    if(e.data[0]===0x50&&e.data[1]===0x4B&&e.data[2]===3){QUEUE.push({label:label+' › '+e.name,bytes:e.data});log('En espera: '+label+' › '+e.name,'w');continue}
+    if(/\.(png|jpe?g|json|meta|txt|md|webp)$/i.test(e.name))continue;
+    try{const gs=graphsOfBytes(e.name,e.data);if(gs.length){files++;graphs+=gs.length;takeGraphs(gs,label+' › '+e.name)}}catch(err){}
+  }
+  log(label+': '+files+' archivo(s) con scripts, '+graphs+' gráfico(s)','o');
+}
+function renderQueue(){
+  const q=$('#queue');q.innerHTML='';$('#nq').textContent=QUEUE.length?'('+QUEUE.length+')':'';
+  if(!QUEUE.length){q.textContent='Nada en espera.';return}
+  QUEUE.forEach((it,i)=>{const r=document.createElement('div');r.className='bar';const t=document.createElement('span');t.textContent=it.label;t.style.flex='1';const b=document.createElement('button');b.textContent='Leer';b.onclick=()=>{QUEUE.splice(QUEUE.indexOf(it),1);scan(it.bytes,it.label);renderQueue();render()};r.append(t,b);q.append(r)});
+}
+async function ingest(file){scan(new Uint8Array(await file.arrayBuffer()),file.name)}
 function rows(){
-  const q=$('#q').value.toLowerCase(),only=$('#onlynew').checked;
-  return [...FOUND.values()].filter(f=>(!q||f.name.toLowerCase().includes(q))&&(!only||stateOf(f.name)==='new')).sort((a,b)=>a.name.localeCompare(b.name));
+  const q=$('#q').value.toLowerCase(),fl=$('#flt').value;
+  return [...FOUND.values()].filter(f=>(!q||f.name.toLowerCase().includes(q))&&(fl==='all'||stateOf(f.name)===fl)).sort((a,b)=>a.name.localeCompare(b.name));
 }
 function render(){
   const tb=$('#tb tbody');tb.innerHTML='';
@@ -66,7 +92,7 @@ function learnNames(names){
 $('#learn').onclick=()=>{const ns=[...document.querySelectorAll('#tb input:checked')].map(i=>i.dataset.n);if(!ns.length){log('Nada marcado','w');return}learnNames(ns)};
 $('#selnew').onclick=()=>{document.querySelectorAll('#tb input:not(:disabled)').forEach(i=>i.checked=true)};
 $('#selnone').onclick=()=>{document.querySelectorAll('#tb input').forEach(i=>i.checked=false)};
-$('#q').oninput=render;$('#onlynew').onchange=render;$('#clog').onclick=()=>$('#log').innerHTML='';
+$('#q').oninput=render;$('#flt').onchange=render;$('#qall').onclick=()=>{while(QUEUE.length){const it=QUEUE.shift();scan(it.bytes,it.label)}renderQueue();render()};$('#clog').onclick=()=>$('#log').innerHTML='';
 $('#apply').onclick=()=>{if(!current)return;let d;try{d=JSON.parse($('#code').value)}catch(e){log('JSON inválido: '+e.message,'e');return}
   if(stateOf(current)==='int'){log('Los integrados no se editan','w');return}
   if(stateOf(current)==='cus'){CTS.CUSTOM[current]=d;writeCustom();log('Editado '+current,'o')}else{const f=FOUND.get(current);if(f)f.def=d;log('Edición lista (aún sin aprender): '+current,'o')}render()};
@@ -75,7 +101,7 @@ $('#wipe').onclick=()=>{if(!confirm('¿Olvidar todos los bloques aprendidos?'))r
 $('#exp').onclick=()=>{const b=new Blob([JSON.stringify(CTS.CUSTOM||{},null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='mis-bloques.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)};
 $('#impb').onclick=()=>$('#imp').click();
 $('#imp').onchange=async()=>{const f=$('#imp').files[0];if(!f)return;try{const o=JSON.parse(await f.text());let k=0;for(const n in o){if(stateOf(n)==='new'||stateOf(n)==='cus'){CTS.CUSTOM[n]=o[n];k++}}writeCustom();log('Importados '+k+' bloque(s)','o')}catch(e){log('JSON inválido','e')}render()};
-async function handle(files){for(const f of files)await ingest(f);const nuevos=[...FOUND.keys()].filter(n=>stateOf(n)==='new');log(nuevos.length+' nuevo(s) entre '+FOUND.size+' bloque(s) distintos');if($('#auto').checked&&nuevos.length)learnNames(nuevos);render()}
+async function handle(files){for(const f of files)await ingest(f);const nuevos=[...FOUND.keys()].filter(n=>stateOf(n)==='new');log(nuevos.length+' nuevo(s) entre '+FOUND.size+' bloque(s) distintos');if($('#auto').checked&&nuevos.length)learnNames(nuevos);renderQueue();render()}
 $('#file').onchange=e=>handle([...e.target.files]);
 ['dragover','drop'].forEach(ev=>addEventListener(ev,e=>{e.preventDefault();$('#drop').classList.toggle('on',ev==='dragover');if(ev==='drop')handle([...e.dataTransfer.files])}));
 addEventListener('storage',e=>{if(e.key===KEY){loadCustom();render();log('Cambios del Taller recibidos')}});
