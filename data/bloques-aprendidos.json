@@ -1,1 +1,123 @@
-{}
+{
+ "CreateShopItem": {
+  "kind": "action",
+  "ret": null,
+  "bodies": 1,
+  "hasValues": true,
+  "params": [
+   {
+    "n": "p1",
+    "vt": "String",
+    "k": "outvar",
+    "alts": [
+     "String"
+    ]
+   }
+  ],
+  "variadic": false,
+  "top": false,
+  "n": 1,
+  "cat": "19051110317(2).zip › ProjectData_slot_1.bytes",
+  "desc": "Aprendido de un archivo .bytes."
+ },
+ "GetVehicleSkin": {
+  "kind": "expr",
+  "ret": "any",
+  "bodies": -1,
+  "hasValues": true,
+  "params": [
+   {
+    "n": "p1",
+    "vt": "any",
+    "k": "node",
+    "alts": [
+     "any"
+    ]
+   },
+   {
+    "n": "p2",
+    "vt": "any",
+    "k": "node",
+    "alts": [
+     "any"
+    ]
+   }
+  ],
+  "variadic": false,
+  "top": false,
+  "n": 1,
+  "cat": "19051110317(2).zip › ProjectData_slot_1.bytes",
+  "desc": "Aprendido de un archivo .bytes."
+ },
+ "OnObserverQuit": {
+  "kind": "event",
+  "ret": null,
+  "bodies": 1,
+  "hasValues": true,
+  "params": [
+   {
+    "n": "p1",
+    "vt": "Observer",
+    "k": "outvar",
+    "alts": [
+     "Observer"
+    ]
+   }
+  ],
+  "variadic": false,
+  "top": true,
+  "n": 1,
+  "cat": "19051110317(2).zip › ProjectData_slot_1.bytes",
+  "desc": "Aprendido de un archivo .bytes."
+ },
+ "OnPlayerAdd": {
+  "kind": "event",
+  "ret": null,
+  "bodies": 1,
+  "hasValues": true,
+  "params": [
+   {
+    "n": "p1",
+    "vt": "Player",
+    "k": "outvar",
+    "alts": [
+     "Player"
+    ]
+   }
+  ],
+  "variadic": false,
+  "top": true,
+  "n": 1,
+  "cat": "19051110317(1).zip › ProjectData_slot_8.bytes",
+  "desc": "Aprendido de un archivo .bytes."
+ },
+ "SetVehicleSkin": {
+  "kind": "action",
+  "ret": null,
+  "bodies": 1,
+  "hasValues": true,
+  "params": [
+   {
+    "n": "p1",
+    "vt": "any",
+    "k": "node",
+    "alts": [
+     "any"
+    ]
+   },
+   {
+    "n": "p2",
+    "vt": "VehicleSkinType",
+    "k": "node",
+    "alts": [
+     "VehicleSkinType"
+    ]
+   }
+  ],
+  "variadic": false,
+  "top": false,
+  "n": 1,
+  "cat": "19051110317(2).zip › ProjectData_slot_1.bytes",
+  "desc": "Aprendido de un archivo .bytes."
+ }
+}
