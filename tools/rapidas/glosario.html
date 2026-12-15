@@ -1,0 +1,21 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Glosario de bloques</title>
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="../../css/disenos.css"><script src="../../js/disenos.js"></script></head><body>
+<h1>Glosario de bloques</h1><p class="sub">Busca en español o en inglés (por ejemplo «OnPlayerAdd»).</p>
+<div class="row"><div style="flex:3 1 12em"><input id="q" placeholder="Buscar…" autocomplete="off"></div><div><select id="cat"><option value="">Todas las categorías</option></select></div><div><select id="kind"><option value="">Todos los tipos</option><option value="event">Evento</option><option value="action">Acción</option><option value="expr">Valor</option></select></div></div>
+<div class="msg" id="n" style="margin:8px 0"></div><div id="list"></div>
+<script src="../../js/core.js"></script><script src="../../js/aprendidos.js"></script><script src="../../js/es.js"></script>
+<script>
+const $=s=>document.querySelector(s),KN={event:'Evento',action:'Acción',expr:'Valor'};
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+let ALL=[];
+function es(n){try{return window.CTSEs?window.CTSEs.es(n):n}catch(e){return n}}
+function build(){ALL=Object.entries(Object.assign({},CTS.BLOCKS,CTS.CUSTOM||{})).map(([n,d])=>({n,d,es:es(n),hay:norm(n+' '+es(n)+' '+(/aprendid/i.test(d.desc||'')?'':(d.desc||''))+' '+(d.cat||''))}));
+ const cats=[...new Set(ALL.map(x=>x.d.cat).filter(Boolean))].sort();$('#cat').innerHTML='<option value="">Todas las categorías</option>'+cats.map(c=>'<option>'+esc(c)+'</option>').join('');draw()}
+function draw(){const q=norm($('#q').value.trim()).replace(/\s+/g,''),qs=norm($('#q').value.trim()),c=$('#cat').value,k=$('#kind').value;
+ const r=ALL.filter(x=>(!c||x.d.cat===c)&&(!k||x.d.kind===k)&&(!qs||x.hay.includes(qs)||norm(x.n).includes(q))).sort((a,b)=>a.es.localeCompare(b.es));
+ $('#n').textContent=r.length+' bloque(s)';
+ $('#list').innerHTML=r.slice(0,150).map(x=>{const ps=(x.d.params||[]).map(p=>esc(p.n)+': '+esc(p.vt||p.k||'any')).join(', ');return '<div class="card"><b>'+esc(x.es)+'</b> <code>'+esc(x.n)+'</code><div class="msg">'+esc(KN[x.d.kind]||x.d.kind)+' · '+esc(x.d.cat||'')+(x.d.ret?' · devuelve '+esc(x.d.ret):'')+'</div>'+(ps?'<div class="msg">Parámetros: '+ps+'</div>':'')+(x.d.desc&&!/aprendid/i.test(x.d.desc)?'<div class="msg">'+esc(x.d.desc)+'</div>':'')+'</div>'}).join('')+(r.length>150?'<div class="msg">Mostrando 150. Afina la búsqueda.</div>':'')}
+['q','cat','kind'].forEach(i=>$('#'+i).addEventListener(i==='q'?'input':'change',draw));
+(CTS.ready||Promise.resolve()).then(build);
+</script></body></html>

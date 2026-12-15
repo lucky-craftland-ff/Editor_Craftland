@@ -1,0 +1,25 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Conversor de color</title>
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="../../css/disenos.css"><script src="../../js/disenos.js"></script></head><body>
+<h1>Conversor de color</h1><p class="sub">Edita cualquier campo y los demás se actualizan.</p>
+<div class="card"><div class="sw"><i id="sw"></i></div>
+<div class="row" style="margin-top:10px"><div><label>Selector</label><input type="color" id="pick"></div><div><label>Opacidad (%)</label><input type="number" id="ap" min="0" max="100"></div></div></div>
+<div class="card"><h2>Valores</h2>
+<label>HEX RRGGBBAA</label><input id="hex"><label>Entero RRGGBBAA</label><input id="int" inputmode="numeric">
+<div class="row"><div><label>R</label><input type="number" id="r" min="0" max="255"></div><div><label>G</label><input type="number" id="g" min="0" max="255"></div><div><label>B</label><input type="number" id="b" min="0" max="255"></div><div><label>A</label><input type="number" id="a" min="0" max="255"></div></div>
+<label>CSS</label><input id="css" readonly><div class="row" style="margin-top:8px"><button id="cp">Copiar entero</button><button id="cph">Copiar HEX</button></div><div class="msg" id="m"></div></div>
+<script>
+const $=s=>document.querySelector(s);let C=[255,255,255,255];
+const h2=n=>n.toString(16).toUpperCase().padStart(2,'0'),cl=n=>Math.max(0,Math.min(255,Math.round(+n||0)));
+function show(skip){const hex=C.map(h2).join(''),int=((C[0]*16777216)+(C[1]*65536)+(C[2]*256)+C[3]);
+ $('#sw').style.background='rgba('+C[0]+','+C[1]+','+C[2]+','+(C[3]/255).toFixed(3)+')';
+ if(skip!=='pick')$('#pick').value='#'+hex.slice(0,6).toLowerCase();if(skip!=='ap')$('#ap').value=Math.round(C[3]/2.55);
+ if(skip!=='hex')$('#hex').value=hex;if(skip!=='int')$('#int').value=int;
+ ['r','g','b','a'].forEach((k,i)=>{if(skip!==k)$('#'+k).value=C[i]});$('#css').value='rgba('+C.slice(0,3).join(', ')+', '+(C[3]/255).toFixed(2)+')'}
+$('#pick').oninput=e=>{const v=e.target.value.slice(1);C=[0,2,4].map(i=>parseInt(v.slice(i,i+2),16)).concat(C[3]);show('pick')};
+$('#ap').oninput=e=>{C[3]=cl(e.target.value*2.55);show('ap')};
+$('#hex').oninput=e=>{let v=e.target.value.replace(/[^0-9a-f]/gi,'');if(v.length===6)v+='FF';if(v.length!==8)return;C=[0,2,4,6].map(i=>parseInt(v.slice(i,i+2),16));show('hex')};
+$('#int').oninput=e=>{const n=Number(e.target.value);if(!Number.isInteger(n)||n<0||n>4294967295)return;C=[Math.floor(n/16777216)%256,Math.floor(n/65536)%256,Math.floor(n/256)%256,n%256];show('int')};
+['r','g','b','a'].forEach((k,i)=>$('#'+k).oninput=e=>{C[i]=cl(e.target.value);show(k)});
+const cp=(t,m)=>navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>{$('#m').textContent=m;$('#m').className='msg ok'}).catch(()=>{});
+$('#cp').onclick=()=>cp($('#int').value,'Entero copiado');$('#cph').onclick=()=>cp($('#hex').value,'HEX copiado');show();
+</script></body></html>

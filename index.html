@@ -7,6 +7,8 @@
 <meta name="description" content="Herramienta no oficial para crear y editar plantillas de Script y HUD, e inspeccionar/editar mapas de Craftland. Catálogo de Item IDs.">
 <meta name="author" content="Comunidad Craftland">
 <link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/disenos.css">
+<script src="js/disenos.js"></script>
 <style>
   #cts-lib-panel .chip { cursor: pointer; transition: border-color .15s, background .15s; }
   #cts-lib-panel .chip:hover { border-color: var(--acc); color: var(--acc); }
@@ -68,6 +70,10 @@
         <a href="tools/pixel-art/index.html">🎨 Pixel Art</a>
       </div>
     </details>
+    <details class="ext" id="rap-menu">
+      <summary class="btn ghost">🧰 Herramientas rápidas ▾</summary>
+      <div class="ext-list" id="rap-list"></div>
+    </details>
 
     <label class="btn" style="margin:0">Abrir mapa<input id="impmap" type="file" accept=".zip" hidden></label>
     <label class="btn" style="margin:0">Importar plantilla<input id="imp" type="file" accept=".zip,.bytes" hidden></label>
@@ -86,6 +92,7 @@
 <div id="appearance-panel" class="card">
   <h3 style="margin-top:0">Apariencia</h3>
   <p class="muted" style="margin:0 0 10px;font-size:13px">Elige un tema. Se guarda en este navegador.</p>
+  <div style="margin:0 0 10px"><span class="muted" style="font-size:13px">Diseño: </span><span data-design-ui></span></div>
   <div class="theme-bar" id="theme-swatches">
     <button class="theme-swatch on" data-theme="vampire" title="Vampiro (default)" style="--sw1:#0a0608;--sw2:#c41e3a"></button>
     <button class="theme-swatch" data-theme="classic" title="Clásico teal" style="--sw1:#12161b;--sw2:#5eead4"></button>
@@ -200,15 +207,18 @@
 })();
 </script>
 <script src="js/core.js"></script>
+<script src="js/aprendidos.js"></script>
 <script src="js/app.js"></script>
 <script src="js/iconos.js"></script>
 <script src="js/editor.js"></script>
 <script src="js/es.js"></script>
 <script src="js/blocks-ast.js"></script>
+<script src="js/sim.js"></script>
 <script src="js/blocks.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/enhancements.js"></script>
 <script src="js/creator-library.js"></script>
-<script>document.addEventListener('click',e=>{const d=document.getElementById('ext-menu');if(d&&d.open&&!d.contains(e.target))d.open=false})</script>
+<script>document.addEventListener('click',e=>{['ext-menu','rap-menu'].forEach(i=>{const d=document.getElementById(i);if(d&&d.open&&!d.contains(e.target))d.open=false})})</script>
+<script src="js/rapidas.js"></script>
 </body>
 </html>

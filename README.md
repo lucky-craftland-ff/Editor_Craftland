@@ -209,3 +209,18 @@ Botón «🧩 Bloques (pantalla completa)» en las pestañas de Script (plantill
 - Items: tres diseños (selector junto a los filtros).
 - Pixel Art: botón de regreso y opción de abrir lo generado en el Taller.
 - Aprendiz: lee mapas y subcarpetas, deja los zip anidados en espera y filtra por Todos / Nuevos / Aprendidos / Integrados.
+
+## Ronda 7
+
+- Pixel Art → Taller: corregido el error «importZip is not defined».
+- Plantillas guardadas: el nombre queda bajo la portada.
+- Diseños (compartidos entre el Taller y la página de ítems, `css/disenos.css` + `js/disenos.js`): Predeterminado, Papel (claro u oscuro a elección), Neón, Cyberpunk, Océano, Bosque y Atardecer.
+- Bloques aprendidos: se publican en `data/bloques-aprendidos.json` (el Aprendiz tiene «Publicar para todos» con token de GitHub, o «Descargar JSON» para subirlo a mano). Se cargan para todos los usuarios. Los bloques agregados a mano siguen en el navegador.
+- Búsqueda del editor de bloques: incluye los bloques agregados y aprendidos (grupo «Aprendidos y agregados») y busca por nombre en inglés.
+- Selector de sprites: ordenar por rareza y por tipo de ítem son dos controles distintos y ordenan la lista de la categoría actual.
+- Selector de scripts del editor de bloques: los grupos se abren y cierran aunque haya un script abierto, se recuerda el estado, y el orden es Global, Equipo, Jugador, HUD, Componentes, Objetos.
+- Mapas: los HUD nuevos se pueden renombrar.
+- Reglas: texto de HUD hasta 200 caracteres, texto de script hasta 500 (avisos al validar); los hijos heredan la opacidad del padre (editor, vista previa y simulador).
+- Herramientas rápidas (iframe al 60 %): presupuesto del mapa, conversor de color, glosario de bloques, calculadora de vectores.
+- ▶ Simular (editor de bloques): simulador de HUD y script con aviso de que es solo una simulación.
+- 🌐 Traducir (pestañas Script y Script Cliente del HUD): reúne los textos del script y del HUD, permite desmarcar, elegir hasta 5 idiomas, traduce con un servicio en línea (registro de pendientes con traducción manual y «Agregar»; se guarda un diccionario local) y genera una sola función `PonerIdioma(Yo, Hud, Idioma)` que arma la lista con `SplitString` y reemplaza cada texto por `@Textos[n]`.

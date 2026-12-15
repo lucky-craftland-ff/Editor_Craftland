@@ -201,12 +201,17 @@
     const PG = 1500;
     const mmB = onMulti ? mk('button', { class: 'tg', title: 'Selección múltiple: marca varios y agrégalos como imágenes o botones', onclick: () => { mm = !mm; mmB.classList.toggle('on', mm); picked.length = 0; mmBar(); draw(); } }, '☑') : null;
     const top = mk('div', { class: 'top' }, sel, q, mmB, mk('button', { title: 'Configurar CDN', onclick: () => { cfg.style.display = cfg.style.display === 'block' ? 'none' : 'block'; } }, '⚙'));
+    const RZ_ORD = ['NONE', 'WHITE', 'GREEN', 'BLUE', 'PURPLE', 'PURPLE_PLUS', 'ORANGE', 'ORANGE_PLUS', 'RED'], ordSeq = ['r', 't'];
+    const ordSel = (k, tit, opts) => { const x = mk('select', { title: tit, style: 'flex:1 1 8em;min-width:0;font-size:.85em' }, opts.map(([v, t]) => mk('option', { value: v }, t))); x.addEventListener('change', () => { const i = ordSeq.indexOf(k); if (i >= 0) ordSeq.splice(i, 1); ordSeq.unshift(k); refilter(); }); return x; };
+    const rr = ordSel('r', 'Ordenar la categoría actual por rareza', [['', 'Rareza: sin ordenar'], ['a', 'Rareza: menor → mayor'], ['d', 'Rareza: mayor → menor']]);
+    const tt = ordSel('t', 'Ordenar la categoría actual por tipo de ítem', [['', 'Tipo de ítem: sin ordenar'], ['a', 'Tipo de ítem: A → Z'], ['d', 'Tipo de ítem: Z → A']]);
+    const ordRow = mk('div', { class: 'top', style: 'padding-top:0' }, rr, tt);
     const pgI = mk('span', {}), prevB = mk('button', { onclick: () => { page--; draw(); } }, '◀'), nextB = mk('button', { onclick: () => { page++; draw(); } }, '▶');
     const starB = mk('button', { class: 'cx', title: 'Favorito', onclick: () => { if (!chosen) return; const on = toggleFav(chosen); starB.textContent = on ? '★' : '☆'; fillCats(sel.value); if (sel.value === 'f:') refilter(); } }, favs().includes(current) ? '★' : '☆');
     const bot = mk('div', { class: 'bot' }, nm, starB, mk('div', { class: 'pg' }, prevB, pgI, nextB), mk('button', { class: 'cx', onclick: () => wrap.remove() }, 'CANCELAR'), mk('button', { class: 'ok', onclick: () => { if (mm && onMulti) { if (!picked.length) return; wrap.remove(); onMulti(picked.slice(), 'image'); return; } wrap.remove(); pushRec(chosen); onPick && onPick(chosen); } }, 'CONFIRMAR'));
     const mulBar = mk('div', { class: 'bot', style: 'display:none' }, mk('div', { class: 'nm' }, ''), mk('button', { class: 'cx', onclick: () => { picked.length = 0; mmBar(); draw(); } }, 'LIMPIAR'), mk('button', { class: 'ok', onclick: () => { if (picked.length) { wrap.remove(); onMulti(picked.slice(), 'image'); } } }, 'AGREGAR COMO IMÁGENES'), mk('button', { class: 'ok', onclick: () => { if (picked.length) { wrap.remove(); onMulti(picked.slice(), 'button'); } } }, 'COMO BOTONES'));
     function mmBar() { mulBar.style.display = mm ? 'flex' : 'none'; mulBar.firstChild.textContent = picked.length + ' seleccionados'; }
-    dlg.append(top, cfg, grid, mulBar, bot);
+    dlg.append(top, ordRow, cfg, grid, mulBar, bot);
     if (onMulti && !onPick) { mm = true; mmB.classList.add('on'); mmBar(); }
     function cell(sp, label) {
       const b = mk('button', { class: (!mm && chosen === sp ? 'on' : '') + (mm && picked.includes(sp) ? ' on mk' : ''), 'data-n': picked.indexOf(sp) + 1, title: label || sp, onclick: () => { if (mm) { const i = picked.indexOf(sp); if (i >= 0) picked.splice(i, 1); else picked.push(sp); mmBar(); grid.querySelectorAll('button.mk').forEach(x => { x.classList.remove('on', 'mk'); }); const cells = grid._cells; picked.forEach((q2, k) => { const c = cells.get(q2); if (c) { c.classList.add('on', 'mk'); c.dataset.n = k + 1; } }); return; } chosen = sp; starB.textContent = favs().includes(sp) ? '★' : '☆'; nm.textContent = (label && label !== sp ? label + '  ' : '') + sp; grid.querySelectorAll('button.on').forEach(x => x.classList.remove('on')); b.classList.add('on'); } });
@@ -226,9 +231,11 @@
       const B = Object.entries(CATS_BUILTIN);
       if (c === '*todos' || c.startsWith('b:')) B.forEach(([k, a]) => { if (c === '*todos' || c === 'b:' + k) a.forEach(x => list.push({ sp: x, label: x })); });
       if (c === 'f:' || c === 'r:') (c === 'f:' ? favs() : recs()).forEach(sp => { const it = BYID.get(sp.replace('*', '')); list.push({ sp, label: it ? it.name : sp, it }); });
-      if (DB && (c.startsWith('q:') || c.startsWith('y:'))) DB.forEach(x => { if (c.startsWith('q:') ? x.Rare === c.slice(2) : x.itemType === c.slice(2)) list.push({ sp: '*' + x.itemID, label: x.name || ('ID ' + x.itemID), it: x }); });
       if (DB && (c === '*todos' || c.startsWith('t:'))) DB.forEach(x => { if (c !== '*todos' && c !== 't:' + x.type) return; list.push({ sp: '*' + x.itemID, label: x.name || ('ID ' + x.itemID), it: x }); });
       if (t) list = list.filter(e => e.sp.toLowerCase().includes(t) || (e.label || '').toLowerCase().includes(t) || (e.it && (e.it.icon || '').toLowerCase().includes(t)));
+      const rk = e => { const r = e.it && e.it.Rare; const i = RZ_ORD.indexOf(r); return i < 0 ? -1 : i; }, ty = e => (e.it && e.it.itemType) || '';
+      const cmp = { r: (a, b) => (rr.value === 'd' ? -1 : 1) * (rk(a) - rk(b)), t: (a, b) => (tt.value === 'd' ? -1 : 1) * ty(a).localeCompare(ty(b)) };
+      const act = ordSeq.filter(k => (k === 'r' ? rr.value : tt.value)); if (act.length) list = list.map((e, i) => [e, i]).sort((A, B) => { for (const k of act) { const d = cmp[k](A[0], B[0]); if (d) return d; } return A[1] - B[1]; }).map(x => x[0]);
       draw();
     }
     sel.addEventListener('change', refilter); q.addEventListener('input', () => { clearTimeout(q._t); q._t = setTimeout(refilter, 250); });
@@ -237,11 +244,6 @@
       Object.keys(CATS_BUILTIN).forEach(k => sel.append(mk('option', { value: 'b:' + k }, k.toUpperCase())));
       const cnt = {}; (DB || []).forEach(x => cnt[x.type] = (cnt[x.type] || 0) + 1);
       Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).forEach(k => sel.append(mk('option', { value: 't:' + k }, (CAT_ES[k] || k).toUpperCase() + ' (' + cnt[k] + ')')));
-      const RZ = { WHITE: 'Blanco', GREEN: 'Verde', BLUE: 'Azul', PURPLE: 'Morado', PURPLE_PLUS: 'Morado+', ORANGE: 'Naranja', ORANGE_PLUS: 'Naranja+', RED: 'Rojo', NONE: 'Sin rareza' };
-      const rc = {}, tc = {}; (DB || []).forEach(x => { rc[x.Rare] = (rc[x.Rare] || 0) + 1; tc[x.itemType] = (tc[x.itemType] || 0) + 1; });
-      const ordR = Object.keys(RZ).filter(k => rc[k]); Object.keys(rc).forEach(k => { if (!ordR.includes(k)) ordR.push(k); });
-      if (ordR.length) { const g = mk('optgroup', { label: 'POR RAREZA' }); ordR.forEach(k => g.append(mk('option', { value: 'q:' + k }, (RZ[k] || k).toUpperCase() + ' (' + rc[k] + ')'))); sel.append(g); }
-      const ordT = Object.keys(tc).sort((a, b) => tc[b] - tc[a]); if (ordT.length) { const g = mk('optgroup', { label: 'POR TIPO DE ÍTEM' }); ordT.forEach(k => g.append(mk('option', { value: 'y:' + k }, k + ' (' + tc[k] + ')'))); sel.append(g); }
       if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
     };
     fillCats(); refilter(); loadDB().then(() => { fillCats(); refilter(); });
@@ -324,8 +326,9 @@
       d.style.left = `calc(50% + ${n.x}px)`; d.style.top = `calc(50% - ${n.y}px)`;
       d.style.width = n.w + 'px'; d.style.height = n.h + 'px'; d.style.marginLeft = (-n.w / 2) + 'px'; d.style.marginTop = (-n.h / 2) + 'px';
       d.style.transform = n.rot ? `rotate(${-n.rot}deg)` : '';
-      if (n.kind !== 'container') d.style.background = hex2css(n.color);
-      if (n.kind === 'label') { d.style.color = hex2css(n.color); d.style.background = 'none'; d.style.fontSize = (n.font || 20) + 'px'; d.style.justifyContent = n.align === 1 ? 'flex-start' : n.align === 3 ? 'flex-end' : 'center'; d.style.textAlign = n.align === 1 ? 'left' : n.align === 3 ? 'right' : 'center'; let lt = d.querySelector(':scope>.lt'); if (!lt) { lt = mk('span', { class: 'lt', style: 'width:100%;pointer-events:none' }); d.prepend(lt); } lt.textContent = n.text; }
+      const solid = c => hex2css(String(c || 'FFFFFF').replace('#', '').slice(0, 6)); const aN = n.kind !== 'container' && n.color ? alphaOf(n.color) / 255 : 1; d.style.opacity = aN < 1 ? aN : '';
+      if (n.kind !== 'container') d.style.background = solid(n.color);
+      if (n.kind === 'label') { d.style.color = solid(n.color); d.style.background = 'none'; d.style.fontSize = (n.font || 20) + 'px'; d.style.justifyContent = n.align === 1 ? 'flex-start' : n.align === 3 ? 'flex-end' : 'center'; d.style.textAlign = n.align === 1 ? 'left' : n.align === 3 ? 'right' : 'center'; let lt = d.querySelector(':scope>.lt'); if (!lt) { lt = mk('span', { class: 'lt', style: 'width:100%;pointer-events:none' }); d.prepend(lt); } lt.textContent = n.text; }
       d.classList.toggle('hid', hide.has(n));
     }
     function flipCss(n) { const f = n.kind === 'image' ? (n.flip || 0) : 0; return f ? 'scale(' + (f & 1 ? -1 : 1) + ',' + (f & 2 ? -1 : 1) + ')' : ''; }
@@ -675,7 +678,7 @@
         pb.append(mk('div', { class: 'blk' }, mk('div', {}, 'Gráficos · ' + propName), strip, inp, mk('button', { style: 'width:100%;margin-top:.4em;padding:.5em;background:#f5a623;color:#111;border:0;font-weight:700', onclick: () => pickSprite(root, n.sprite, v => { apply(n, () => n.sprite = v || SQUARE); drawProp(); }, addMany) }, 'Ver todos los sprites por categoría')));
       }
       if (n.kind === 'label') {
-        const ta = mk('textarea', { rows: 2, style: 'width:100%' }, ''); ta.value = n.text; ta.addEventListener('input', () => apply(n, () => n.text = ta.value));
+        const ta = mk('textarea', { rows: 2, maxlength: 200, style: 'width:100%' }, ''); ta.value = n.text; ta.addEventListener('input', () => apply(n, () => n.text = ta.value));
         pb.append(mk('div', { class: 'blk' }, mk('div', {}, 'Texto'), ta,
           stepper('Tamaño de fuente', () => n.font || 20, v => apply(n, () => n.font = Math.max(1, Math.round(v)))),
           mk('div', { class: 'seg2' }, [[1, '⟸'], [2, '☰'], [3, '⟹']].map(([v, t]) => mk('button', { class: n.align === v ? 'on' : '', onclick: () => { apply(n, () => n.align = v); drawProp(); } }, t)))));

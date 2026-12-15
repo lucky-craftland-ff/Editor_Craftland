@@ -1,0 +1,179 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Traductor de HUD</title>
+<link rel="stylesheet" href="../rapidas/base.css"><link rel="stylesheet" href="../../css/disenos.css"><script src="../../js/disenos.js"></script>
+<style>
+.langs{display:flex;flex-wrap:wrap;gap:6px}
+.langs label{display:flex;align-items:center;gap:5px;margin:0;padding:4px 9px;border:1px solid var(--line);border-radius:99px;font-size:13px;color:var(--tx);cursor:pointer}
+.langs label.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 18%,transparent)}
+.langs input{width:auto;margin:0}
+.wrap{overflow:auto;border:1px solid var(--line);border-radius:var(--dr,10px)}
+.tb td input[type=text],.tb td textarea{width:100%;min-width:9em;padding:5px 7px;font-size:13px}
+.tb td textarea{resize:vertical;min-height:2.4em}
+.tb td.o{min-width:10em;max-width:18em;word-break:break-word}
+.tb .src{font-size:11px;color:var(--mut)}
+.bad{border-color:var(--err)!important}
+.cnt{font-size:11px;color:var(--mut)}.cnt.bad{color:var(--err)}
+.reg .it{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.reg .it span{flex:1 1 12em;font-size:13px}.reg .it input{flex:2 1 10em}
+.pre{white-space:pre-wrap;word-break:break-all;background:var(--p2);padding:8px;border-radius:8px;font:12px ui-monospace,Consolas,monospace;max-height:9em;overflow:auto}
+.sticky{position:sticky;bottom:0;background:var(--p1);padding:10px 0 0;border-top:1px solid var(--line);margin-top:10px}
+</style></head><body>
+<h1>Traductor de HUD</h1><p class="sub" id="sub">Cargando…</p>
+<div id="app" style="display:none">
+<div class="card"><h2>Idiomas (máximo 5, incluido el original)</h2>
+<label>Idioma original</label><select id="orig"></select>
+<label style="margin-top:10px">Idiomas a agregar</label><div class="langs" id="langs"></div><div class="msg" id="lmsg"></div></div>
+<div class="card"><h2>Textos encontrados</h2><div class="msg" style="margin:0 0 8px">Desmarca los textos que no quieres traducir. Los textos técnicos (rutas de widgets, nombres de propiedades y eventos) no aparecen.</div>
+<div class="row" style="margin-bottom:8px"><button id="all">Marcar todos</button><button id="none">Desmarcar todos</button><button class="primary" id="tr">Traducir automáticamente</button></div>
+<div class="wrap"><table class="tb" id="tb"></table></div><div class="msg" id="tmsg"></div></div>
+<div class="card reg"><h2>Registro de traducciones</h2><div id="reg"><div class="msg">Sin pendientes.</div></div><div class="row" style="margin-top:6px"><button id="retry">Reintentar las fallidas</button></div></div>
+<div class="card" id="outcard"><h2>Resultado</h2><div id="opts"></div><div class="msg" id="usage"></div><div class="pre" id="pre" style="margin-top:8px"></div></div>
+<div class="sticky"><div class="msg bad" id="gerr"></div><div class="row"><button class="primary" id="gen" style="flex:2 1 12em">Generar y aplicar al script</button><button id="cancel">Cancelar</button></div></div>
+</div>
+<script src="../../js/core.js"></script>
+<script>
+const $=s=>document.querySelector(s),LIM={hud:200,script:500};
+const LANGS=[['es','Español'],['en','Inglés'],['pt','Portugués'],['fr','Francés'],['de','Alemán'],['it','Italiano'],['ru','Ruso'],['tr','Turco'],['id','Indonesio'],['ar','Árabe'],['hi','Hindi'],['vi','Vietnamita'],['th','Tailandés'],['ja','Japonés'],['ko','Coreano'],['zh-CN','Chino'],['pl','Polaco'],['nl','Neerlandés'],['uk','Ucraniano'],['ms','Malayo'],['tl','Filipino']];
+const lname=c=>(LANGS.find(x=>x[0]===c)||[c,c])[1];
+let ST={code:'',hudText:'',mode:'server',entries:[],orig:'es',targets:[],cells:{},fails:[]};
+const store={get(){try{return JSON.parse(localStorage.getItem('cte_trad_dic')||'{}')}catch(e){return{}}},set(o){try{localStorage.setItem('cte_trad_dic',JSON.stringify(o))}catch(e){}}};
+const dkey=(f,t,x)=>f+'|'+t+'|'+x;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function analyze(code,hudText){
+  const out=[],paths=new Set(),roots=new Set();
+  try{const pw=CTS.parseWidgets(hudText||'');(function w(l,pre){(l||[]).forEach(n=>{const p=pre?pre+'/'+n.name:n.name;paths.add(p);if(!pre)roots.add(n.name);if(n.kind==='label'&&n.text&&/\p{L}/u.test(n.text))out.push({id:'w:'+p,kind:'hud',path:p,value:n.text,uses:[],on:true});w(n.kids,p)})})(pw.roots,'')}catch(e){}
+  const byVal=new Map(),skipArg={set:[1,2],get:[1,2],getwidgetfromcustomhudbystring:[1,2],dispatchusercustomevent:[0],splitstring:[1],split:[1],stringjoin:[1],join:[1],strfind:[1],find:[1],strreplace:[1,2],replace:[1,2],colorgetter:[0],color:[0]};
+  const dbg=new Set(['print','printstring','printwarning','printerror']);
+  code.replace(/\r\n?/g,'\n').split('\n').forEach((line,i)=>{
+    let toks;try{toks=CTS.lexLine(line,i+1)}catch(e){return}
+    if(!toks.length||toks[0].v==='on'||toks[0].v==='start')return;
+    const st=[];
+    toks.forEach((t,ti)=>{
+      if(t.t==='op'&&t.v==='('){const p=toks[ti-1];st.push({n:p&&(p.t==='id'||p.t==='kw')?String(p.v).toLowerCase():'',a:0})}
+      else if(t.t==='op'&&t.v===')')st.pop();
+      else if(t.t==='op'&&t.v===','&&st.length)st[st.length-1].a++;
+      else if(t.t==='str'){
+        const top=st[st.length-1];if(top&&skipArg[top.n]&&skipArg[top.n].includes(top.a))return;
+        const v=t.v;if(!/\p{L}/u.test(v))return;
+        const seg=v.split('/')[0];if(v.includes('/')&&(roots.has(seg)||paths.has(v)))return;
+        let e=byVal.get(v);if(!e){e={id:'s:'+byVal.size,kind:'script',value:v,uses:[],on:!(top&&dbg.has(top.n)),dbg:!!(top&&dbg.has(top.n))};byVal.set(v,e);out.push(e)}
+        let j=t.col;const q=line[t.col-1];while(j<line.length&&line[j]!==q){j+=line[j]==='\\'?2:1}
+        e.uses.push({ln:i+1,s:t.col-1,e:j+1});
+      }
+    });
+  });
+  return out;
+}
+function init(d){
+  ST.code=d.code||'';ST.hudText=d.hudText||'';ST.mode=d.mode==='client'?'client':'server';
+  ST.entries=analyze(ST.code,ST.hudText);
+  $('#sub').textContent=ST.entries.length?ST.entries.length+' texto(s) encontrados en '+(ST.mode==='client'?'el script cliente':'el script del HUD')+'.':'No se encontraron textos para traducir.';
+  $('#app').style.display='';
+  const o=$('#orig');LANGS.forEach(([c,n])=>o.append(new Option(n,c)));o.value='es';o.onchange=()=>{ST.orig=o.value;ST.targets=ST.targets.filter(x=>x!==ST.orig);drawLangs();drawTable()};
+  drawLangs();drawTable();drawOut();
+  if(/fn\s+PonerIdioma\b/.test(ST.code)){$('#gerr').textContent='Este script ya tiene un traductor generado. Quita la función «PonerIdioma» y los @Textos[…] antes de generar de nuevo.';$('#gen').disabled=true}
+}
+function drawLangs(){
+  const h=$('#langs');h.textContent='';const full=ST.targets.length>=4;
+  LANGS.filter(l=>l[0]!==ST.orig).forEach(([c,n])=>{const on=ST.targets.includes(c);const lb=document.createElement('label');lb.className=on?'on':'';const cb=document.createElement('input');cb.type='checkbox';cb.checked=on;cb.disabled=!on&&full;cb.onchange=()=>{ST.targets=cb.checked?ST.targets.concat(c):ST.targets.filter(x=>x!==c);drawLangs();drawTable()};lb.append(cb,n);h.append(lb)});
+  $('#lmsg').textContent=(1+ST.targets.length)+' de 5 idiomas.';
+}
+function cell(e,l){return (ST.cells[e.id]||{})[l]||''}
+function setCell(e,l,v){(ST.cells[e.id]=ST.cells[e.id]||{})[l]=v}
+function limit(e){return e.kind==='hud'?LIM.hud:LIM.script}
+function drawTable(){
+  const t=$('#tb');t.textContent='';
+  const head=document.createElement('tr');head.innerHTML='<th></th><th>Origen</th><th>'+esc(lname(ST.orig))+' (original)</th>'+ST.targets.map(l=>'<th>'+esc(lname(l))+'</th>').join('');t.append(head);
+  ST.entries.forEach(e=>{
+    const tr=document.createElement('tr');
+    const c0=document.createElement('td');const cb=document.createElement('input');cb.type='checkbox';cb.checked=e.on;cb.style.width='auto';cb.onchange=()=>{e.on=cb.checked};c0.append(cb);
+    const c1=document.createElement('td');c1.className='src';c1.textContent=e.kind==='hud'?'HUD · '+e.path:'Script · línea '+e.uses.map(u=>u.ln).join(', ');
+    const c2=document.createElement('td');c2.className='o';c2.textContent=e.value;
+    tr.append(c0,c1,c2);
+    ST.targets.forEach(l=>{
+      const td=document.createElement('td');const ta=document.createElement('textarea');ta.rows=1;ta.value=cell(e,l);
+      const cn=document.createElement('div');cn.className='cnt';
+      const chk=()=>{const n=ta.value.length;cn.textContent=n+' / '+limit(e);const bad=n>limit(e);cn.classList.toggle('bad',bad);ta.classList.toggle('bad',bad)};
+      ta.oninput=()=>{setCell(e,l,ta.value);chk()};chk();td.append(ta,cn);tr.append(td);
+    });
+    t.append(tr);
+  });
+}
+async function gtx(q,from,to){const r=await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl='+encodeURIComponent(from)+'&tl='+encodeURIComponent(to)+'&dt=t&q='+encodeURIComponent(q));if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();const s=(j[0]||[]).map(x=>x[0]).join('');if(!s)throw new Error('respuesta vacía');return s}
+async function mm(q,from,to){const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(q)+'&langpair='+encodeURIComponent(from+'|'+to));const j=await r.json();const s=j.responseData&&j.responseData.translatedText;if(!s||String(j.responseStatus)!=='200'||/MYMEMORY WARNING|INVALID|QUERY LENGTH/i.test(s))throw new Error(String(j.responseDetails||'sin respuesta').slice(0,80));return s}
+async function translate(q,from,to){
+  const dic=store.get(),k=dkey(from,to,q);if(dic[k])return dic[k];
+  if(!/\p{L}/u.test(q))return q;
+  let err;for(const f of [gtx,mm]){try{const s=await f(q,from,to);dic[k]=s;store.set(dic);return s}catch(e){err=e}}
+  throw err||new Error('sin conexión');
+}
+function drawReg(){
+  const h=$('#reg');h.textContent='';
+  if(!ST.fails.length){h.innerHTML='<div class="msg">Sin pendientes.</div>';return}
+  ST.fails.forEach((f,i)=>{
+    const d=document.createElement('div');d.className='it';
+    const sp=document.createElement('span');sp.textContent='«'+f.e.value.slice(0,70)+'» → '+lname(f.l)+' · '+f.err;
+    const inp=document.createElement('input');inp.type='text';inp.placeholder='Escribe la traducción';
+    const b=document.createElement('button');b.textContent='Agregar';
+    b.onclick=()=>{const v=inp.value.trim();if(!v)return;setCell(f.e,f.l,v);const dic=store.get();dic[dkey(ST.orig,f.l,f.e.value)]=v;store.set(dic);ST.fails.splice(i,1);drawReg();drawTable()};
+    d.append(sp,inp,b);h.append(d);
+  });
+}
+async function runTr(list){
+  const jobs=[];list.forEach(e=>ST.targets.forEach(l=>{if(!cell(e,l).trim())jobs.push([e,l])}));
+  if(!jobs.length){$('#tmsg').textContent='No hay celdas vacías por traducir.';return}
+  let done=0,bad=0;$('#tr').disabled=true;$('#retry').disabled=true;
+  const next=async()=>{while(jobs.length){const [e,l]=jobs.shift();try{setCell(e,l,await translate(e.value,ST.orig,l))}catch(x){bad++;if(!ST.fails.some(f=>f.e===e&&f.l===l))ST.fails.push({e,l,err:(x&&x.message)||'error'})}done++;$('#tmsg').textContent='Traduciendo… '+done+' (fallidas: '+bad+')'}};
+  await Promise.all([next(),next(),next()]);
+  $('#tr').disabled=false;$('#retry').disabled=false;$('#tmsg').textContent='Listo. '+(bad?bad+' texto(s) no se pudieron traducir: están en el registro de abajo para escribirlos a mano.':'Todo traducido; revisa los textos antes de aplicar.');
+  drawTable();drawReg();
+}
+$('#tr').onclick=()=>{if(!ST.targets.length){$('#tmsg').textContent='Elige al menos un idioma a agregar.';return}ST.fails=ST.fails.filter(f=>false);runTr(ST.entries.filter(e=>e.on))};
+$('#retry').onclick=()=>{const fs=ST.fails.splice(0);fs.forEach(f=>{});const es=[...new Set(fs.map(f=>f.e))];runTr(es)};
+$('#all').onclick=()=>{ST.entries.forEach(e=>e.on=true);drawTable()};
+$('#none').onclick=()=>{ST.entries.forEach(e=>e.on=false);drawTable()};
+function drawOut(){
+  const o=$('#opts');
+  o.innerHTML=ST.mode==='server'?'<label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="auto" checked style="width:auto"> Aplicar el idioma 0 al iniciar (agrega la llamada en «on awake»)</label>':'';
+  $('#usage').textContent='';
+}
+function pickSep(texts){for(const c of ['¦','§','|','~','^','¶','‖','•','¬']){if(!texts.some(t=>t.includes(c)))return c}return null}
+function q(s){return '"'+String(s).replace(/\\/g,'\\\\').replace(/"/g,'\\"').replace(/\n/g,'\\n').replace(/\t/g,'\\t')+'"'}
+function chunks(s,n){const a=Array.from(s),o=[];for(let i=0;i<a.length;i+=n)o.push(a.slice(i,i+n).join(''));return o.length?o:['']}
+function build(){
+  const sel=ST.entries.filter(e=>e.on);if(!sel.length)throw new Error('No hay textos marcados.');
+  if(!ST.targets.length)throw new Error('Elige al menos un idioma a agregar.');
+  const langs=[ST.orig].concat(ST.targets),bad=[];
+  const tx=langs.map((l,j)=>sel.map(e=>{const v=j===0?e.value:cell(e,l);if(!String(v).trim())bad.push('«'+e.value.slice(0,40)+'» sin traducir a '+lname(l));else if(v.length>limit(e))bad.push('«'+e.value.slice(0,30)+'» en '+lname(l)+' supera '+limit(e)+' caracteres');return v}));
+  if(bad.length)throw new Error(bad.slice(0,4).join(' · ')+(bad.length>4?' · …':''));
+  const sep=pickSep([].concat(...tx));if(!sep)throw new Error('No se encontró un separador libre para los textos.');
+  const idx=new Map();sel.forEach((e,i)=>idx.set(e,i));
+  const lines=ST.code.replace(/\r\n?/g,'\n').split('\n');
+  const reps=[];sel.forEach(e=>e.uses.forEach(u=>reps.push({ln:u.ln,s:u.s,e:u.e,k:idx.get(e)})));
+  reps.sort((a,b)=>a.ln-b.ln||b.s-a.s).forEach(r=>{const L=lines[r.ln-1];lines[r.ln-1]=L.slice(0,r.s)+'@Textos['+r.k+']'+L.slice(r.e)});
+  let body=lines.join('\n').replace(/\n*$/,'\n');
+  const fn=['fn PonerIdioma(Yo: Any, Hud: Any, Idioma: Int) -> List:','    var R: List = []'];
+  langs.forEach((l,j)=>{const parts=chunks(tx[j].join(sep),LIM.script).map(q).join(' + ');fn.push('    '+(j?'elif':'if')+' Idioma == '+j+':','        R = SplitString('+parts+', '+q(sep)+')')});
+  fn.push('    @Textos = R');
+  sel.forEach((e,i)=>{if(e.kind==='hud')fn.push('    set(GetWidgetFromCustomHudByString(Yo, Hud, '+q(e.path)+'), "HudLabelWidget", "HudLabelWidget.Text", @Textos['+i+'])')});
+  fn.push('    return R');
+  let auto=false;const ck=$('#auto');
+  if(ST.mode==='server'&&ck&&ck.checked){auto=true;const call='    PonerIdioma(GetEntityOwner(ThisEntity()), ThisEntity(), 0)';if(/^on awake:\s*$/m.test(body))body=body.replace(/^(on awake:\s*)$/m,'$1\n'+call);else body+='\non awake:\n'+call+'\n'}
+  const out='graphvar Textos: List = []\n'+body+'\n'+fn.join('\n')+'\n';
+  const pr=CTS.parseProgram(out);const er=(pr.errors||[]).filter(x=>x.level==='error');
+  if(er.length)throw new Error('El resultado tiene un error en la línea '+er[0].line+': '+er[0].msg);
+  return {code:out,langs,auto};
+}
+$('#gen').onclick=()=>{
+  $('#gerr').textContent='';
+  try{
+    const r=build();
+    $('#pre').textContent=r.langs.map((l,i)=>i+' = '+lname(l)).join('   ');
+    $('#usage').textContent='Llama a «PonerIdioma»(Dueño, Hud, número de idioma) para cambiar de idioma. Números: '+r.langs.map((l,i)=>i+' = '+lname(l)).join(', ')+'.';
+    parent.postMessage({cte:'trad',type:'apply',code:r.code},location.origin);
+  }catch(e){$('#gerr').textContent=e.message}
+};
+$('#cancel').onclick=()=>parent.postMessage({cte:'trad',type:'close'},location.origin);
+addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||e.data.cte!=='trad'||e.data.type!=='init')return;init(e.data)});
+parent.postMessage({cte:'trad',type:'ready'},location.origin);
+</script></body></html>

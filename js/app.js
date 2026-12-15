@@ -162,9 +162,14 @@ Map_.pending=function(M){return Object.keys(M.drafts).filter(gid=>M.drafts[gid]!
 Map_.setHudText=function(M,hudId,text){
   const h=M.hudByNum(hudId);h.text=text;
   const pw=CTS.parseWidgets(text);const errs=pw.errors||[];h.errors=errs;
-  if(pw.roots&&pw.roots.length&&!errs.some(e=>e.level==='error')){CTS.layout(pw.roots);h.roots=pw.roots;h.pw=pw}
+  if(pw.roots&&pw.roots.length&&!errs.some(e=>e.level==='error')){CTS.layout(pw.roots);h.roots=pw.roots;h.pw=pw;if(pw.meta&&pw.meta.treeName)h.name=pw.meta.treeName}
   h.dirty=h.text!==h.baseText;if(h.dirty)M.dirtyHuds.add(hudId);else M.dirtyHuds.delete(hudId);
   return errs;
+};
+Map_.renameHud=function(M,hudId,name){
+  const h=M.hudByNum(hudId),n=String(name||'').replace(/["\n]/g,'').trim();if(!h||!n)return false;
+  const first=h.text.split('\n')[0];const nf=first.replace(/\s+treename="[^"]*"/,'')+' treename="'+n+'"';
+  Map_.setHudText(M,hudId,nf+h.text.slice(first.length));h.name=n;return true;
 };
 /* ---------- guardar ---------- */
 Map_.applyAll=function(M){
@@ -448,7 +453,7 @@ function pickSaved(host,kinds,onPick){
     list.innerHTML='';list.append(el('div',{style:'opacity:.7;grid-column:1/-1'},'Cargando…'));
     let items=[],fail=false;try{items=window.CTS_LIBRARY_API?await CTS_LIBRARY_API.list(cur):[]}catch(e){fail=true}
     list.innerHTML='';if(!items.length)list.append(el('div',{style:'opacity:.8;grid-column:1/-1'},fail?'No se pudo conectar con la biblioteca. ':'No hay plantillas guardadas aquí.',fail?el('button',{style:'margin-left:.5em',onclick:show},'Reintentar'):null));
-    items.forEach(it=>list.append(el('button',{style:'background:#2a2a38;border:1px solid #444;border-radius:.4em;color:#eee;padding:.4em;text-align:center;cursor:pointer',onclick:async()=>{try{await done(await CTS_LIBRARY_API.bytes(cur,it.item))}catch(e){toast('No se pudo cargar: '+e.message,'err')}}},it.cover?el('img',{src:it.cover,style:'width:100%;border-radius:.3em;display:block;margin-bottom:.3em'}):el('div',{style:'height:4em;opacity:.5'},'Sin portada'),el('div',{style:'font-size:.85em;word-break:break-word'},it.name))));
+    items.forEach(it=>list.append(el('div',{style:'display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;background:#2a2a38;border:1px solid #444;border-radius:.4em;color:#eee;padding:.4em;text-align:center;cursor:pointer;min-width:0;height:auto',onclick:async()=>{try{await done(await CTS_LIBRARY_API.bytes(cur,it.item))}catch(e){toast('No se pudo cargar: '+e.message,'err')}}},it.cover?el('img',{src:it.cover,style:'width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:.3em;display:block;margin-bottom:.3em'}):el('div',{style:'height:4em;opacity:.5'},'Sin portada'),el('div',{style:'display:block;width:100%;font-size:.85em;line-height:1.25;word-break:break-word;overflow-wrap:anywhere;writing-mode:horizontal-tb;white-space:normal'},it.name))));
   };
   const tabs=el('div',{style:'display:flex;gap:.4em'},kinds.map(k=>el('button',{style:'flex:1;padding:.5em;border:0;border-radius:.3em;background:'+(k===cur?'#f5b400':'#333')+';color:'+(k===cur?'#111':'#eee'),onclick:e=>{cur=k;[...tabs.children].forEach((b,i)=>{b.style.background=kinds[i]===cur?'#f5b400':'#333';b.style.color=kinds[i]===cur?'#111':'#eee'});show()}},T[k])));
   box.append(el('h3',{style:'margin:0 0 .5em'},'Plantillas guardadas'),...(kinds.length>1?[tabs]:[]),list,el('button',{style:'padding:.6em;border:0;border-radius:.3em;background:#444;color:#eee',onclick:()=>back.remove()},'Cerrar'));
@@ -552,7 +557,7 @@ function textToRows(text){return text.replace(/\r\n?/g,'\n').split('\n').map(l=>
 function rowsToText(rows){return rows.map(r=>'    '.repeat(r.ind)+r.text).join('\n')+'\n'}
 /* editor de bloques en pantalla completa (js/blocks.js) */
 function widgetPaths(text){try{const out=[];(function w(l,pre){(l||[]).forEach(n=>{const p=pre?pre+'/'+n.name:n.name;out.push(p);w(n.kids||n.children,p)})})(CTS.parseWidgets(text).roots,'');return out}catch(e){return[]}}
-function openBlocks(scripts,start,after){if(!window.CTSBlocks){toast('El editor de bloques no cargó','err');return}CTSBlocks.open({scripts,start:start||0,widgets:scripts.widgets,switchTo:scripts.switchTo,onClose:()=>{after&&after()}})}
+function openBlocks(scripts,start,after){if(!window.CTSBlocks){toast('El editor de bloques no cargó','err');return}CTSBlocks.open({scripts,start:start||0,widgets:scripts.widgets,hudText:scripts.hudText,switchTo:scripts.switchTo,onClose:()=>{after&&after()}})}
 function blockEditor(get,set,onChange,errs){
   let rows=textToRows(get());const box=el('div',{class:'blocks'});
   const commit=()=>{set(rowsToText(rows));onChange&&onChange();draw()};
@@ -673,18 +678,20 @@ function drawPreview(canvas,roots){
   const flat=CTS.layout(roots);
   // límites
   let minx=1e9,maxx=-1e9,miny=1e9,maxy=-1e9;const abs=[];
-  (function w(n,ox,oy){const x=ox+n.x,y=oy+n.y;abs.push([n,x,y]);if(n.kind!=='container'||n.w<400){minx=Math.min(minx,x-n.w/2);maxx=Math.max(maxx,x+n.w/2);miny=Math.min(miny,y-n.h/2);maxy=Math.max(maxy,y+n.h/2)}n.kids.forEach(k=>w(k,x,y))})(roots[0],0,0);
-  for(let i=1;i<roots.length;i++)(function w(n,ox,oy){abs.push([n,ox+n.x,oy+n.y]);n.kids.forEach(k=>w(k,ox+n.x,oy+n.y))})(roots[i],0,0);
+  const al=n=>{if(n.kind==='container'||!n.color)return 1;const h=String(n.color).replace('#','');return h.length>=8?parseInt(h.slice(6,8),16)/255:1};
+  (function w(n,ox,oy,pa){const x=ox+n.x,y=oy+n.y;abs.push([n,x,y,pa]);if(n.kind!=='container'||n.w<400){minx=Math.min(minx,x-n.w/2);maxx=Math.max(maxx,x+n.w/2);miny=Math.min(miny,y-n.h/2);maxy=Math.max(maxy,y+n.h/2)}n.kids.forEach(k=>w(k,x,y,pa*al(n)))})(roots[0],0,0,1);
+  for(let i=1;i<roots.length;i++)(function w(n,ox,oy,pa){abs.push([n,ox+n.x,oy+n.y,pa]);n.kids.forEach(k=>w(k,ox+n.x,oy+n.y,pa*al(n)))})(roots[i],0,0,1);
   if(!isFinite(minx)){minx=-300;maxx=300;miny=-200;maxy=200}
   const pad=16*devicePixelRatio,sc=Math.min((W-2*pad)/(maxx-minx||1),(H-2*pad)/(maxy-miny||1)),cx=(minx+maxx)/2,cy=(miny+maxy)/2;
   const col=c=>{let h=String(c);h=h.length===6?h+'FF':h.padStart(8,'F');return'rgba('+parseInt(h.slice(0,2),16)+','+parseInt(h.slice(2,4),16)+','+parseInt(h.slice(4,6),16)+','+(parseInt(h.slice(6,8),16)/255).toFixed(3)+')'};
-  for(const[n,x,y]of abs){const w=n.w*sc,h=n.h*sc,l=W/2+(x-cx)*sc-w/2,t=H/2-(y-cy)*sc-h/2;
+  for(const[n,x,y,pa]of abs){g.globalAlpha=pa;const w=n.w*sc,h=n.h*sc,l=W/2+(x-cx)*sc-w/2,t=H/2-(y-cy)*sc-h/2;
     const spr=(n.kind==='image'||n.kind==='button')&&window.CTSSprites?window.CTSSprites.get(n.sprite,()=>{clearTimeout(canvas._rd);canvas._rd=setTimeout(()=>drawPreview(canvas,roots),60)}):null;
     if(spr&&n.kind==='image'){previewSprite(g,spr,n.color,l,t,w,h)}
     else if(n.kind==='image'){g.fillStyle=col(n.color);g.fillRect(l,t,w,h)}
     else if(n.kind==='button'){if(spr)previewSprite(g,spr,n.color,l,t,w,h);else{g.fillStyle=col(n.color);g.fillRect(l,t,w,h)}g.strokeStyle='rgba(94,234,212,.7)';g.setLineDash([4,3]);g.lineWidth=1;g.strokeRect(l,t,w,h);g.setLineDash([])}
     else if(n.kind==='label'){g.fillStyle=col(n.color);g.font=Math.max(7,n.font*sc*.78)+'px system-ui,sans-serif';g.textBaseline='middle';const al=n.align===1?'left':n.align===3?'right':'center';g.textAlign=al;g.fillText(n.text,al==='left'?l:al==='right'?l+w:l+w/2,t+h/2)}
   }
+  g.globalAlpha=1;
 }
 window.CTSdrawPreview=drawPreview;
 /* ---------- pestaña HUDs ---------- */
@@ -703,14 +710,21 @@ function viewHud(){
     if(c.pw&&c.pw.roots)drawPreview(canvas,c.pw.roots);return c;
   };
   const sub=el('div',{class:'seg'},[['ui','Interfaz (widgets)'],['code','Script'],['client','Script Cliente']].map(([k,t])=>el('button',{class:S.sub===k?'on':'',onclick:()=>{S.sub=k;save();render()}},t)));
-  const openBlH=()=>{const sc=[{group:'Script HUD',label:S.name||'HUD',get:()=>S.code,set:v=>{S.code=v;save()},check:t=>{const c=A.checkHud();return [...c.codeErrors,...c.codeWarnings]},client:{get:()=>S.clientCode||'',set:v=>{S.clientCode=v;save()},check:t=>{const c=A.checkHud();return [...c.clientErrors,...c.clientWarnings]}}}];sc.widgets=widgetPaths(S.widgets);sc.switchTo={label:'🖼 Editor HUD',fn:()=>openUiH()};openBlocks(sc,0,()=>render())};
+  const openBlH=()=>{const sc=[{group:'Script HUD',label:S.name||'HUD',get:()=>S.code,set:v=>{S.code=v;save()},check:t=>{const c=A.checkHud();return [...c.codeErrors,...c.codeWarnings]},client:{get:()=>S.clientCode||'',set:v=>{S.clientCode=v;save()},check:t=>{const c=A.checkHud();return [...c.clientErrors,...c.clientWarnings]}}}];sc.widgets=widgetPaths(S.widgets);sc.hudText=()=>S.widgets;sc.switchTo={label:'🖼 Editor HUD',fn:()=>openUiH()};openBlocks(sc,0,()=>render())};
   const openUiH=()=>CTSEditor.open({text:S.widgets,onChange:t=>{S.widgets=t;save()},onClose:()=>render(),switchTo:{label:'🧩 Bloques',fn:()=>openBlH()}});
   const modeBtns=el('button',{class:'primary',onclick:()=>openBlH()},'🧩 Bloques (pantalla completa)');
   const mkUi=()=>codeEditor(()=>S.widgets,v=>{S.widgets=v;save()},null,()=>errsUi);
   const mkCode=()=>S.sub==='client'?codeEditor(()=>S.clientCode||'',v=>{S.clientCode=v;save()},null,()=>errsCli):codeEditor(()=>S.code,v=>{S.code=v;save()},null,()=>errsCode);
   uiEd=mkUi();codeEd=mkCode();
   const edHolder=el('div',{class:'edholder'},S.sub==='ui'?uiEd:codeEd);
+  const openTrad=()=>{const cli=S.sub==='client';const v=window.CTE_RAPIDAS.openUrl('tools/traductor/index.html','Traductor de HUD');
+    const on=e=>{if(e.origin!==location.origin||!e.data||e.data.cte!=='trad')return;
+      if(e.data.type==='ready')v.frame.contentWindow.postMessage({cte:'trad',type:'init',code:cli?(S.clientCode||''):S.code,hudText:S.widgets,mode:cli?'client':'server'},location.origin);
+      else if(e.data.type==='apply'){if(cli)S.clientCode=e.data.code;else S.code=e.data.code;save();window.removeEventListener('message',on);v.close();render();toast('Traducción aplicada al script','ok')}
+      else if(e.data.type==='close'){window.removeEventListener('message',on);v.close()}};
+    window.addEventListener('message',on)};
   const bar=el('div',{class:'bar'},sub,S.sub==='code'?modeBtns:null,
+    S.sub!=='ui'?el('button',{onclick:openTrad},'🌐 Traducir'):null,
     S.sub==='client'?el('button',{class:'primary',onclick:()=>{S.sub='client';openBlH()}},'🧩 Bloques (pantalla completa)'):null,
     S.sub!=='ui'?el('button',{onclick:()=>catalogPicker(t=>{if(S.sub==='client'){codeEd.insert&&codeEd.insert(t);return}if(S.mode==='blocks'){S.code=S.code.replace(/\n*$/,'\n')+'    '+t+'\n';save();render()}else codeEd.insert&&codeEd.insert(t)},{client:S.sub==='client'})},'＋ Bloque'):
       el('select',{onchange:e=>{const v=e.target.value;if(!v)return;const lines={container:'container Nombre pos=0,0 size=100,100',image:'image Nombre pos=0,0 size=100,100 color=#FFFFFF sprite=T_34_M_WS_ICON_SQUARE',label:'label Nombre pos=0,0 size=200,30 text="Texto" font=20 align=center color=#FFFFFF',button:'button Nombre pos=0,0 size=120,50 color=#FFFFFF01'};uiEd.insert&&uiEd.insert(lines[v]);e.target.value=''}},el('option',{value:''},'＋ Widget…'),['container','image','label','button'].map(k=>el('option',{value:k},k))),
@@ -821,7 +835,7 @@ function openMapHudUi(hudId){
   CTSEditor.open({text:h.text,onChange:t=>{h.text=t;MAPS.setHudText(MAP,h.hudId,t)},onClose:()=>render(),switchTo:rec?{label:'🧩 Bloques',fn:()=>openMapBlocks(rec.gid)}:null});
 }
 function openMapBlocks(gid){
-  const recs=MAPS.list(MAP),gname={global:'Global',team:'Equipo',player:'Jugador',object:'Objetos',hud:'Script HUD',type:'Otros',other:'Otros'};
+  const recs=MAPS.list(MAP),gname={global:'Global',team:'Equipo',player:'Jugador',object:'Objetos',hud:'Script HUD',type:'Componentes',other:'Otros'};
   const mkT=r=>({get:()=>MAPS.current(MAP,r.gid),set:v=>{MAP.drafts[r.gid]=v},check:t=>{const x=MAPS.compile(MAP,r.gid,t);return [...x.errors,...x.warnings]}});
   const bk=g=>{const b=MAP.bind.find(x=>x.gid===g);return b?b.type+'|'+b.name:'g|'+g};
   const sc=[];let start=0;const used=new Set();
@@ -832,7 +846,7 @@ function openMapBlocks(gid){
     if(r.gid===gid||(cl&&cl.gid===gid))start=sc.length;sc.push(o)});
   recs.filter(r=>r.client&&!used.has(r.gid)).forEach(r=>{const o=Object.assign({group:'Script de cliente',label:r.label},mkT(r));if(r.gid===gid)start=sc.length;sc.push(o)});
   const cur=recs.find(r=>r.gid===gid);
-  const h=cur&&cur.hudId!=null?MAP.hudByNum(cur.hudId):null;if(h){sc.widgets=widgetPaths(h.text);sc.switchTo={label:'🖼 Editor HUD',fn:()=>openMapHudUi(h.hudId)}}
+  const h=cur&&cur.hudId!=null?MAP.hudByNum(cur.hudId):null;if(h){sc.widgets=widgetPaths(h.text);sc.hudText=()=>h.text;sc.switchTo={label:'🖼 Editor HUD',fn:()=>openMapHudUi(h.hudId)}}
   openBlocks(sc,start,()=>render());
 }
 function mapScriptView(opts){
@@ -867,7 +881,7 @@ function viewMapHuds(){
   const grid=el('div',{class:'hudgrid'});
   MAP.huds.forEach(h=>{const cv=el('canvas',{class:'preview thumb'});const nsc=MAPS.list(MAP).filter(r=>r.kind==='hud'&&r.hudId===h.hudId).length;
     grid.append(el('div',{class:'card hudcard'},el('h4',{},h.name||('HUD '+h.hudId)),cv,el('small',{class:'muted'},'id '+h.hudId+' · '+h.meta.width+'×'+h.meta.height+' · '+nsc+' script(s)'+(h.dirty?' · editado':'')),
-      el('div',{class:'btns'},el('button',{onclick:()=>{MS.hud=h.hudId;A.S().tab='mhud';save();render()}},'Editar este HUD'))));
+      el('div',{class:'btns'},el('button',{onclick:()=>{MS.hud=h.hudId;A.S().tab='mhud';save();render()}},'Editar este HUD'),el('button',{class:'ghost',onclick:()=>{const n=prompt('Nuevo nombre del HUD',h.name||'');if(n===null)return;if(MAPS.renameHud(MAP,h.hudId,n)){save();render()}else toast('Nombre no válido','err')}},'Renombrar'))));
     setTimeout(()=>drawPreview(cv,h.roots),0)});
   root.append(grid);return root;
 }
@@ -877,7 +891,8 @@ function viewMapHud(){
   if(!MAP.hudByNum(MS.hud))MS.hud=MAP.huds[0].hudId;const h=MAP.hudByNum(MS.hud);
   const sel=el('select',{onchange:e=>{MS.hud=+e.target.value;render()}},MAP.huds.map(x=>el('option',{value:x.hudId,selected:x.hudId===MS.hud},(x.name||'HUD')+' (id '+x.hudId+')')));
   const seg=el('div',{class:'seg'},[['ui','Interfaz (widgets)'],['code','Script']].map(([k,t])=>el('button',{class:MS.sub===k?'on':'',onclick:()=>{MS.sub=k;render()}},t)));
-  const card=el('div',{class:'card'},el('div',{class:'bar'},el('label',{style:'margin:0'},'HUD ',sel),seg));
+  const ren=el('button',{class:'ghost',onclick:()=>{const n=prompt('Nuevo nombre del HUD',h.name||'');if(n===null)return;if(MAPS.renameHud(MAP,h.hudId,n)){save();render()}else toast('Nombre no válido','err')}},'Renombrar HUD');
+  const card=el('div',{class:'card'},el('div',{class:'bar'},el('label',{style:'margin:0'},'HUD ',sel),ren,seg));
   if(MS.sub==='ui'){
     const canvas=el('canvas',{class:'preview'});let errs=h.errors||[];const prob=el('div');let ed;
     const check=()=>{errs=MAPS.setHudText(MAP,h.hudId,h.text);prob.innerHTML='';prob.append(problems(errs,p=>ed.goto&&ed.goto(p.line)));ed.refresh&&ed.refresh();drawPreview(canvas,h.roots)};
@@ -1117,7 +1132,7 @@ function init(){
   render();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
-try{const e=JSON.parse(localStorage.getItem('cte_envio')||'null');if(e&&e.data&&Date.now()-e.t<3600000){localStorage.removeItem('cte_envio');setTimeout(async()=>{try{const u=Uint8Array.from(atob(e.data),c=>c.charCodeAt(0));await importZip(new File([u],e.name,{type:'application/zip'}))}catch(err){toast('No se pudo abrir lo enviado: '+err.message,'err')}},400)}else if(e)localStorage.removeItem('cte_envio')}catch(e){}
+try{const e=JSON.parse(localStorage.getItem('cte_envio')||'null');if(e&&e.data&&Date.now()-e.t<3600000){localStorage.removeItem('cte_envio');setTimeout(async()=>{try{const u=Uint8Array.from(atob(e.data),c=>c.charCodeAt(0));await A.importZip(new File([u],e.name,{type:'application/zip'}))}catch(err){A.toast('No se pudo abrir lo enviado: '+err.message,'err')}},400)}else if(e)localStorage.removeItem('cte_envio')}catch(e){}
 })(window);
 
 

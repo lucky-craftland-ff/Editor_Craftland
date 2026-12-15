@@ -43,11 +43,16 @@ textarea{width:100%;min-height:260px;background:#0d1115;color:#cfe;border:1px so
   <textarea id="code" spellcheck="false"></textarea>
   <div class="bar" style="margin-top:8px"><button id="apply">Guardar edición</button><button id="del">Olvidar bloque</button></div>
  </div>
+ <div class="card"><h2>Publicar para todos</h2>
+  <div id="pubinfo" style="color:var(--mut);margin-bottom:6px"></div>
+  <div class="bar"><input type="password" id="tok" placeholder="Token de GitHub (solo en esta sesión)" style="flex:1" autocomplete="off"><button class="p" id="pub">Subir a GitHub</button><button id="dl">Descargar JSON</button></div>
+ </div>
  <div class="card"><h2>Bloques aprendidos (<span id="ncus">0</span>)</h2>
   <div class="bar"><button id="exp">Exportar JSON</button><label><button id="impb" type="button">Importar JSON</button><input type="file" id="imp" accept=".json" style="display:none"></label><button id="wipe">Olvidar todos</button></div>
  </div>
 </div>
 </main>
 <script src="../../js/core.js"></script>
+<script src="../../js/aprendidos.js"></script>
 <script src="js/aprendiz.js"></script>
 </body></html>

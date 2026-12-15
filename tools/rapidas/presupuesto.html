@@ -1,0 +1,24 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Presupuesto del mapa</title>
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="../../css/disenos.css"><script src="../../js/disenos.js"></script></head><body>
+<h1>Presupuesto del mapa</h1><p class="sub">Calcula cuánto te queda de cada límite. Escribe tus cantidades.</p>
+<div class="card"><h2>Creación dinámica (máx. 5000)</h2><div id="dyn"></div><button id="adddyn">＋ Añadir línea</button><div class="bar" style="margin-top:10px" id="bdyn"><i></i></div><div class="msg" id="mdyn"></div></div>
+<div class="card"><h2>Widgets por HUD (máx. 200)</h2><div id="hud"></div><button id="addhud">＋ Añadir HUD</button><div class="msg" id="mhud"></div></div>
+<div class="card"><h2>Anidado y textos</h2>
+<div class="row"><div><label>Niveles bajo el padre principal (máx. 5)</label><input type="number" id="niv" min="0" value="0"></div>
+<div><label>Caracteres de un texto de HUD (máx. 200)</label><input type="number" id="thud" min="0" value="0"></div>
+<div><label>Caracteres de un texto de script (máx. 500)</label><input type="number" id="tscr" min="0" value="0"></div></div>
+<div class="msg" id="mlim"></div></div>
+<div class="card"><h2>Reglas</h2><table><tr><td>Padre</td><td>Un contenedor vacío es el padre de todos los widgets.</td></tr><tr><td>Opacidad</td><td>Los hijos pierden opacidad junto con el padre.</td></tr><tr><td>Tamaño</td><td>Los widgets usan Vector2 «Tamaño».</td></tr><tr><td>Cliente</td><td>Sin GetEntityOwner ni ForEach; se inicia con un botón usando «Dueño».</td></tr></table></div>
+<script>
+const $=s=>document.querySelector(s);
+function line(host,ph,cb,def){const r=document.createElement('div');r.className='row';r.style.marginBottom='6px';r.innerHTML='<input type="text" placeholder="'+ph+'" value="'+(def||'')+'"><input type="number" min="0" value="0">';r.querySelectorAll('input').forEach(i=>i.oninput=cb);const x=document.createElement('button');x.textContent='✕';x.style.flex='0 0 auto';x.onclick=()=>{r.remove();cb()};r.append(x);host.append(r);return r}
+function sum(host){return [...host.querySelectorAll('.row')].reduce((a,r)=>a+(+r.querySelector('input[type=number]').value||0),0)}
+function setBar(b,v,m){const p=Math.min(100,v/m*100);b.firstChild.style.width=p+'%';b.className='bar'+(v>m?' bad':p>85?' warn':'')}
+function calc(){const d=sum($('#dyn'));setBar($('#bdyn'),d,5000);$('#mdyn').textContent=d+' / 5000 · quedan '+Math.max(0,5000-d);$('#mdyn').className='msg '+(d>5000?'bad':'ok');
+ const hs=[...$('#hud').querySelectorAll('.row')].map(r=>[r.querySelector('input').value||'HUD',+r.querySelector('input[type=number]').value||0]);const over=hs.filter(h=>h[1]>200);
+ $('#mhud').textContent=hs.length?hs.map(h=>h[0]+': '+h[1]+'/200').join(' · '):'Sin HUDs.';$('#mhud').className='msg '+(over.length?'bad':'ok');
+ const L=[['niv',5,'niveles'],['thud',200,'caracteres en HUD'],['tscr',500,'caracteres en script']].map(([id,m,t])=>{const v=+$('#'+id).value||0;return v>m?t+': '+v+' supera '+m:null}).filter(Boolean);
+ $('#mlim').textContent=L.length?L.join(' · '):'Dentro de los límites.';$('#mlim').className='msg '+(L.length?'bad':'ok')}
+$('#adddyn').onclick=()=>{line($('#dyn'),'Objeto o ciclo',calc)};$('#addhud').onclick=()=>{line($('#hud'),'Nombre del HUD',calc)};
+['niv','thud','tscr'].forEach(i=>$('#'+i).oninput=calc);line($('#dyn'),'Objeto o ciclo',calc);line($('#hud'),'Nombre del HUD',calc);calc();
+</script></body></html>

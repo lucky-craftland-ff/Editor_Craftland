@@ -1,0 +1,26 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Calculadora de vectores</title>
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="../../css/disenos.css"><script src="../../js/disenos.js"></script></head><body>
+<h1>Calculadora de vectores</h1><p class="sub">Vector2 y Vector3. Deja Z en 0 para trabajar en 2D.</p>
+<div class="card"><h2>Operación</h2>
+<div class="row"><div><label>A (X, Y, Z)</label><div class="row"><input type="number" id="ax" value="0" step="any"><input type="number" id="ay" value="0" step="any"><input type="number" id="az" value="0" step="any"></div></div></div>
+<div class="row"><div><label>B (X, Y, Z)</label><div class="row"><input type="number" id="bx" value="0" step="any"><input type="number" id="by" value="0" step="any"><input type="number" id="bz" value="0" step="any"></div></div></div>
+<div class="row"><div><label>Escalar / t (0–1)</label><input type="number" id="k" value="0.5" step="any"></div></div>
+<table id="out" style="margin-top:10px"></table></div>
+<div class="card"><h2>Posición de HUD ↔ porcentaje</h2><p class="sub" style="margin-bottom:6px">El centro del HUD es (0, 0). Y positivo sube.</p>
+<div class="row"><div><label>Ancho</label><input type="number" id="hw" value="1048"></div><div><label>Alto</label><input type="number" id="hh" value="590"></div></div>
+<div class="row"><div><label>Pos X</label><input type="number" id="px" value="0" step="any"></div><div><label>Pos Y</label><input type="number" id="py" value="0" step="any"></div></div>
+<div class="row"><div><label>% desde la izquierda</label><input type="number" id="qx" step="any"></div><div><label>% desde arriba</label><input type="number" id="qy" step="any"></div></div></div>
+<script>
+const $=s=>document.querySelector(s),n=id=>+$('#'+id).value||0,f=v=>Number.isInteger(v)?String(v):(+v.toFixed(5)).toString();
+const V=p=>[n(p+'x'),n(p+'y'),n(p+'z')],len=v=>Math.hypot(...v),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+function run(){const A=V('a'),B=V('b'),k=n('k'),t=(v)=>'('+v.map(f).join(', ')+')';
+ const nor=v=>{const l=len(v);return l?v.map(x=>x/l):[0,0,0]};
+ const cr=[A[1]*B[2]-A[2]*B[1],A[2]*B[0]-A[0]*B[2],A[0]*B[1]-A[1]*B[0]];
+ const ang=(len(A)&&len(B))?Math.acos(Math.max(-1,Math.min(1,dot(A,B)/(len(A)*len(B)))))*180/Math.PI:0;
+ const rows=[['A + B',t(A.map((x,i)=>x+B[i]))],['A − B',t(A.map((x,i)=>x-B[i]))],['A × escalar',t(A.map(x=>x*k))],['Longitud de A',f(len(A))],['Normalizado de A',t(nor(A))],['Distancia A–B',f(len(A.map((x,i)=>x-B[i])))],['Producto punto',f(dot(A,B))],['Producto cruz',t(cr)],['Ángulo entre A y B (°)',f(ang)],['Interpolación A→B en t',t(A.map((x,i)=>x+(B[i]-x)*k))],['Punto medio',t(A.map((x,i)=>(x+B[i])/2))]];
+ $('#out').innerHTML=rows.map(r=>'<tr><td>'+r[0]+'</td><td><code>'+r[1]+'</code></td></tr>').join('')}
+['ax','ay','az','bx','by','bz','k'].forEach(i=>$('#'+i).oninput=run);run();
+function toPct(){const w=n('hw')||1,h=n('hh')||1;$('#qx').value=f((n('px')/w+.5)*100);$('#qy').value=f((.5-n('py')/h)*100)}
+function fromPct(){const w=n('hw'),h=n('hh');$('#px').value=f((n('qx')/100-.5)*w);$('#py').value=f((.5-n('qy')/100)*h)}
+['px','py','hw','hh'].forEach(i=>$('#'+i).oninput=toPct);['qx','qy'].forEach(i=>$('#'+i).oninput=fromPct);toPct();
+</script></body></html>

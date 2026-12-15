@@ -85,7 +85,7 @@ function defOf(n){return (CTS.CUSTOM&&CTS.CUSTOM[n])||(FOUND.get(n)&&FOUND.get(n
 function select(n){current=n;const d=defOf(n);$('#cur').textContent=n+' · '+({new:'nuevo',int:'integrado',cus:'aprendido'}[stateOf(n)]);$('#code').value=d?JSON.stringify(d,null,2):'(sin definición)';$('#code').readOnly=stateOf(n)==='int';render()}
 function learnNames(names){
   let k=0;CTS.CUSTOM=CTS.CUSTOM||{};
-  for(const n of names){if(stateOf(n)!=='new'){log(n+': ya existe, se omite','w');continue}const d=defOf(n);if(!d){log(n+': sin definición','e');continue}CTS.CUSTOM[n]=d;k++;log('Aprendido '+n,'o')}
+  for(const n of names){if(stateOf(n)!=='new'){log(n+': ya existe, se omite','w');continue}const d=defOf(n);if(!d){log(n+': sin definición','e');continue}CTS.CUSTOM[n]=Object.assign({},d,{src:'aprendiz'});k++;log('Aprendido '+n,'o')}
   if(k&&writeCustom())log(k+' bloque(s) guardados en el Taller','o');
   render();
 }
@@ -107,3 +107,21 @@ $('#file').onchange=e=>handle([...e.target.files]);
 addEventListener('storage',e=>{if(e.key===KEY){loadCustom();render();log('Cambios del Taller recibidos')}});
 loadCustom();render();log('Listo. Conectado a '+KEY);
 window.APR={FOUND,learnNames,ingest,handle};
+
+function publishable(){const o=Object.assign({},CTS.REPO_LEARNED||{});for(const n in CTS.CUSTOM){const d=CTS.CUSTOM[n];if(d&&d.src==='aprendiz'){const c=Object.assign({},d);delete c.src;o[n]=c}}return o}
+function pubInfo(){const p=publishable(),rep=Object.keys(CTS.REPO_LEARNED||{}).length,nuevos=Object.keys(p).length-rep;$('#pubinfo').textContent=rep+' ya publicados · '+Math.max(0,nuevos)+' pendientes de publicar'}
+$('#dl').onclick=()=>{const b=new Blob([JSON.stringify(publishable(),null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='bloques-aprendidos.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+$('#pub').onclick=async()=>{
+  const tok=$('#tok').value.trim();if(!tok){log('Falta el token de GitHub','w');return}
+  let owner,repo;if(location.hostname.endsWith('.github.io')){owner=location.hostname.split('.')[0];repo=location.pathname.split('/').filter(Boolean)[0]}
+  if(!owner||!repo){const v=prompt('Repositorio (usuario/repositorio)','');if(!v||!v.includes('/'))return;[owner,repo]=v.trim().split('/')}
+  const api='https://api.github.com/repos/'+owner+'/'+repo+'/contents/data/bloques-aprendidos.json',h={Authorization:'Bearer '+tok,Accept:'application/vnd.github+json'};
+  try{
+    let sha;const g=await fetch(api,{headers:h});if(g.ok)sha=(await g.json()).sha;else if(g.status!==404){log('No se pudo leer el archivo ('+g.status+')','e');return}
+    const body=JSON.stringify(publishable(),null,1),content=btoa(unescape(encodeURIComponent(body)));
+    const r=await fetch(api,{method:'PUT',headers:h,body:JSON.stringify({message:'Actualizar bloques aprendidos',content,sha})});
+    if(r.ok){log('Publicado: los usuarios lo verán cuando el sitio se actualice','o');CTS.REPO_LEARNED=JSON.parse(body);pubInfo()}else log('GitHub respondió '+r.status+': '+((await r.json().catch(()=>({}))).message||''),'e');
+  }catch(e){log('No se pudo publicar: '+e.message,'e')}
+};
+CTS.ready&&CTS.ready.then(()=>{loadCustom();status();render();pubInfo()});
+pubInfo();

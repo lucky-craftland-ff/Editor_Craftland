@@ -109,6 +109,7 @@
 .cbe .rr hr{width:70%;border:0;border-top:1px solid #333;margin:.2em 0}
 .cbe .dbg{position:absolute;right:.7em;bottom:.7em;background:none;border:0;display:flex;flex-direction:column;align-items:center;font-size:1.3em;z-index:7}
 .cbe .dbg b{font-size:2.6em;font-weight:400;line-height:1}
+.cbe .simb{bottom:6.6em}
 .cbe .zm{position:absolute;right:11.4em;bottom:.8em;display:flex;gap:.3em;z-index:7}
 .cbe .zm button{width:2.4em;height:2.4em;background:rgba(20,20,30,.85);border:0;font-size:1.3em}
 .cbe .modal{position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:30;display:flex;align-items:center;justify-content:center}
@@ -216,10 +217,13 @@
 
   /* ---------- catálogo de la paleta ---------- */
   function catalog(ctx) {
-    const blk = (names, kinds, cats, label) => Object.entries(CTS.BLOCKS).filter(([n, d]) => !STRUCT.has(n) && kinds.includes(d.kind) && cats.includes(d.cat)).sort((a, b) => labelOf(a[0]).localeCompare(labelOf(b[0]))).map(([n, d]) => {
+    const itemOf = ([n, d]) => {
       const nm = REV[n] || n;
       return { label: labelOf(nm), key: nm, color: catColor(d.cat), desc: d.desc, mk: () => d.kind === 'event' ? { k: 'start', name: n, args: (d.params || []).filter(p => p.k !== 'outvar').map(defaultFor), outs: [], body: [] } : d.kind === 'action' ? { k: 'callstmt', e: mkCall(nm) } : mkCall(nm), expr: d.kind === 'expr', hat: d.kind === 'event' };
-    });
+    };
+    const blk = (names, kinds, cats, label) => Object.entries(CTS.BLOCKS).filter(([n, d]) => !STRUCT.has(n) && kinds.includes(d.kind) && cats.includes(d.cat)).sort((a, b) => labelOf(a[0]).localeCompare(labelOf(b[0]))).map(itemOf);
+    const extra = Object.entries(Object.assign({}, CTS.BLOCKS, CTS.CUSTOM || {})).filter(([n, d]) => !STRUCT.has(n) && (d.cat === 'Aprendidos' || (CTS.CUSTOM && CTS.CUSTOM[n]))).sort((a, b) => a[0].localeCompare(b[0]));
+    const extraItems = extra.filter(([n, d]) => d.kind !== 'event').map(itemOf), extraEvents = extra.filter(([n, d]) => d.kind === 'event').map(itemOf);
     const T = (label, color, make, extra) => Object.assign({ label, color, mk: make }, extra || {});
     const op = (o, l) => T(l || ('a ' + o + ' b'), o === 'or' || o === 'and' || ['==', '!=', '<', '<=', '>', '>='].includes(o) ? C.logica : C.datos, () => ({ k: 'bin', op: o, a: EMPTY(), b: EMPTY() }), { expr: true });
     const fnsDef = ctx.fns();
@@ -233,7 +237,7 @@
           T('Al soltar botón', C.evento, () => ({ k: 'on', event: 'release', args: [STR(''), { k: 'var', name: 'jugador' }], body: [] }), { hat: true }),
           T('Al recibir evento personalizado', C.evento, () => ({ k: 'on', event: 'custom', args: [STR('mi_evento')], body: [] }), { hat: true }),
           T('Enviar evento personalizado', C.accion, () => ({ k: 'dispatch', args: [STR('mi_evento')] }))] },
-        { name: 'Evento global', items: blk(null, ['event'], ['Eventos', 'Craftland', 'Otros', 'Cliente']).filter(x => x.hat) }] },
+        { name: 'Evento global', items: blk(null, ['event'], ['Eventos', 'Craftland', 'Otros', 'Cliente']).filter(x => x.hat).concat(extraEvents) }] },
       { id: 'accion', name: 'ACCIÓN', col: C.accion, ic: '⬢', groups: [
         { name: 'Librería est.', items: act },
         { name: 'UI', items: blk(null, ['action', 'expr'], ['HUD']) },
@@ -241,7 +245,7 @@
         { name: 'Escenario', items: blk(null, ['action', 'expr'], ['Otros', 'Sonido y cámara']) }] },
       { id: 'juego', name: 'JUEGO', col: C.juego, ic: '🎮', groups: [
         { name: 'Craftland', items: blk(null, ['action', 'expr'], ['Craftland']) },
-        { name: 'Cliente', items: blk(null, ['action', 'expr'], ['Cliente']) }] },
+        { name: 'Cliente', items: blk(null, ['action', 'expr'], ['Cliente']) }].concat(extraItems.length ? [{ name: 'Aprendidos y agregados', items: extraItems }] : []) },
       { id: 'datos', name: 'DATOS', col: C.datos, ic: '▦', groups: [
         { name: 'Básico', items: [T('Número', C.datos, () => NUM('0'), { expr: true }), T('Cadena', C.datos, () => STR(''), { expr: true }), T('Verdadero', C.datos, () => ({ k: 'bool', v: true }), { expr: true }), T('Falso', C.datos, () => ({ k: 'bool', v: false }), { expr: true }), T('Nulo', C.datos, () => ({ k: 'null' }), { expr: true }), T('Color', C.datos, () => mkCall('ColorGetter'), { expr: true }), T('Convertir a tipo', C.datos, () => ({ k: 'as', e: EMPTY(), t: 'Int' }), { expr: true })] },
         { name: 'Matemáticas', items: [op('+', 'a + b'), op('-', 'a − b'), op('*', 'a × b'), op('/', 'a ÷ b'), op('%', 'a % b'), T('Negativo', C.datos, () => ({ k: 'un', op: '-', a: EMPTY() }), { expr: true }), ...blk(null, ['expr'], ['Matemática'])] },
@@ -338,6 +342,7 @@
     const dl = (id, arr) => mk('datalist', { id }, arr.map(v => mk('option', { value: v })));
     function lit(obj, key, cls, o) {
       o = o || {}; const ES_ = v => o.tr && G.CTSEs ? G.CTSEs.es(v) : v; const i = mk('input', { class: 'lit ' + (cls || ''), type: 'text', value: ES_(obj[key]), spellcheck: 'false', autocomplete: 'off', list: o.list, placeholder: o.ph, style: 'width:' + clamp((String(ES_(obj[key])).length + 2) * .68 + (o.list ? 1.5 : 0), 3.4, 26) + 'em' });
+      if (cls === 'str') i.maxLength = 500;
       i.addEventListener('input', () => { i.style.width = clamp((i.value.length + 2) * .68 + (o.list ? 1.5 : 0), 3.4, 26) + 'em'; if (o.num && !/^-?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(i.value)) return; obj[key] = o.tr && G.CTSEs ? G.CTSEs.en(i.value) : i.value; if (o.num) obj.isInt = !/[.eE]/.test(i.value); touch(); });
       i.addEventListener('change', () => { if (o.num && !/^-?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(i.value)) { i.value = obj[key]; return; } if (o.after) o.after(); });
       i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') i.blur(); });
@@ -816,7 +821,11 @@
     /* ---------- barra superior / derecha ---------- */
     const GI = { Global: '🌐', Equipo: '👥', Jugador: '🏃', 'Script HUD': '▣', HUD: '▣', 'Punto de Inicio': '⚑' };
     const gOpen = new Set();
-    const grpOf = () => { const g = []; scripts.forEach((s, i) => { let x = g.find(y => y.name === s.group); if (!x) g.push(x = { name: s.group, ix: [], get open() { return gOpen.has(this.name); }, set open(v) { v ? gOpen.add(this.name) : gOpen.delete(this.name); } }); x.ix.push(i); }); return g; };
+    const GORD = ['Global', 'Equipo', 'Jugador', 'Script HUD', 'HUD', 'Componentes', 'Otros', 'Script de cliente', 'Objetos'];
+    const gRank = n => { const i = GORD.indexOf(n); return i < 0 ? GORD.length : i; };
+    const gSave = () => { try { localStorage.setItem('cte_gopen', JSON.stringify([...gOpen])); } catch (e) { } };
+    try { const st = JSON.parse(localStorage.getItem('cte_gopen') || 'null'); if (Array.isArray(st)) st.forEach(x => gOpen.add(x)); else if (scripts[si]) gOpen.add(scripts[si].group); } catch (e) { if (scripts[si]) gOpen.add(scripts[si].group); }
+    const grpOf = () => { const g = []; scripts.forEach((s, i) => { let x = g.find(y => y.name === s.group); if (!x) g.push(x = { name: s.group, ix: [], get open() { return gOpen.has(this.name); }, set open(v) { v ? gOpen.add(this.name) : gOpen.delete(this.name); gSave(); } }); x.ix.push(i); }); return g.map((x, i) => [x, i]).sort((a, b) => gRank(a[0].name) - gRank(b[0].name) || a[1] - b[1]).map(x => x[0]); };
     const dd1 = mk('div', { class: 'dd', style: 'display:none' }), dd2 = mk('div', { class: 'dd', style: 'display:none' });
     const s1 = mk('div', { class: 'sel1', style: 'position:relative' }), s2 = mk('div', { class: 'sel1', style: 'position:relative' });
     const lab1 = mk('span', {}), lab2 = mk('span', {});
@@ -838,7 +847,7 @@
     function fillDd1() {
       dd1.textContent = ''; grpOf().forEach(g => {
         const on = g.ix.includes(si); dd1.append(mk('div', { class: 'it' + (on ? ' on' : ''), onclick: ev => { ev.stopPropagation(); if (g.ix.length === 1) pickScript(g.ix[0]); else { g.open = !g.open; fillDd1(); } } }, mk('span', {}, GI[g.name] || '📄'), mk('span', {}, g.name), g.ix.length > 1 ? mk('span', { class: 'n' }, g.ix.length + ' ' + (g.open ? '⌃' : '⌄')) : null));
-        if (g.open || (g.ix.length > 1 && on)) g.ix.forEach(i => dd1.append(mk('div', { class: 'it' + (i === si ? ' on' : ''), style: 'margin-left:2em', onclick: ev => { ev.stopPropagation(); pickScript(i); } }, scripts[i].label || ('#' + (i + 1)))));
+        if (g.ix.length > 1 && g.open) g.ix.forEach(i => dd1.append(mk('div', { class: 'it' + (i === si ? ' on' : ''), style: 'margin-left:2em', onclick: ev => { ev.stopPropagation(); pickScript(i); } }, scripts[i].label || ('#' + (i + 1)))));
       });
     }
     function pickScript(i) { flush(); si = i; if (!scripts[si].client) clientMode = false; dd1.style.display = 'none'; s1.classList.remove('on'); updTop(); load(); }
@@ -853,6 +862,7 @@
       mk('button', { onclick: showHelp }, mk('b', { style: 'font-size:1.6em' }, '❓'), mk('span', {}, 'Tutorial')), logB, trashB,
       mk('button', { onclick: ev => popMenu(ev.currentTarget, 'Más', [['Ver / editar código', showCode], ['Copiar código', copyCode], ['Ordenar bloques', () => { autoLayout(true); render(); }], ['Ajustar vista', fitView], ['Pantalla completa', () => { try { root.requestFullscreen && root.requestFullscreen(); } catch (e) { } }]]) }, mk('b', { style: 'font-size:1.6em' }, '▦'), mk('span', {}, 'Más')));
     const dbg = mk('button', { class: 'dbg', onclick: () => { runCheck(); setTimeout(() => { if (errs.length) showLog(); else toast('✓ Sin errores ni avisos'); }, 30); } }, mk('b', {}, '🎮'), mk('span', {}, 'Depurar'));
+    const simB = mk('button', { class: 'dbg simb', title: 'Probar este script con una simulación', onclick: () => { if (!G.CTSSim) { toast('El simulador no cargó'); return; } G.CTSSim.open({ host: root, code: curText, hudText: opts.hudText ? opts.hudText() : '', title: scripts[si].label || scripts[si].name || '' }); } }, mk('b', {}, '▶'), mk('span', {}, 'Simular'));
     const zm = mk('div', { class: 'zm' }, mk('button', { onclick: () => zoomBy(1.2) }, '+'), mk('button', { onclick: () => zoomBy(1 / 1.2) }, '−'), mk('button', { onclick: fitView }, '⤢'));
     function addHat(n) { AST.tag(n); const c = toStage(cv.getBoundingClientRect().left + cv.clientWidth * .55, cv.getBoundingClientRect().top + cv.clientHeight * .3); items.push(n); pos.push({ x: Math.round(c.x), y: Math.round(c.y) }); commit(true); }
 
@@ -964,7 +974,7 @@
     const rotMsg = mk('div', { class: 'rot' }, 'Gira el teléfono a horizontal para usar el editor de bloques.');
     const chkOri = () => { root.classList.toggle('portrait', innerHeight > innerWidth * 1.05 && innerWidth < 800); root.classList.toggle('mob', innerHeight < 560 || (matchMedia && matchMedia('(pointer:coarse)').matches)); };
     const t0 = Date.now(); const onResize = () => { chkOri(); if (Date.now() - t0 > 900 && root.classList.contains('portrait')) close(); }; addEventListener('resize', onResize); chkOri();
-    root.append(cv, hint, pal, topr, rr, dbg, zm, bin, xb, rotMsg);
+    root.append(cv, hint, pal, topr, rr, dbg, simB, zm, bin, xb, rotMsg);
     root.addEventListener('touchmove', e => { if (drag) e.preventDefault(); }, { passive: false });
     const bodyOv = document.body.style.overflow; document.body.style.overflow = 'hidden';
     document.body.append(root); try { root.requestFullscreen && root.requestFullscreen().catch(() => { }); } catch (e) { }
