@@ -162,6 +162,14 @@
     reg(['allplayers'], () => [player]); reg(['allteams'], () => [team]);
     reg(['getrenderresolution'], () => vec(meta.width || 1048, meta.height || 590, 0));
     reg(['getwidgetfromcustomhudbystring'], a => { const W = widgets.get(String(a[2])); if (!W) { log('w', 'El widget «' + a[2] + '» no existe en este HUD.'); return null; } return W; });
+    reg(['vector2add'], a => vec(a[0].x + a[1].x, a[0].y + a[1].y, 0)); reg(['vector2sub'], a => vec(a[0].x - a[1].x, a[0].y - a[1].y, 0));
+    reg(['vector2mul'], a => vec(a[0].x * num(a[1]), a[0].y * num(a[1]), 0));
+    reg(['as'], a => a[0]);
+    reg(['getparent'], a => { const W = a[0]; if (!W || W.$ !== 'w') return null; const i = W.path.lastIndexOf('/'); return i < 0 ? null : (widgets.get(W.path.slice(0, i)) || null); });
+    reg(['getchildren'], a => { const W = a[0]; if (!W || W.$ !== 'w') return []; const pre = W.path + '/'; return [...widgets.values()].filter(x => x.path.startsWith(pre) && x.path.indexOf('/', pre.length) < 0); });
+    let dynN = 0;
+    reg(['createcustomhudwidget'], a => { const P = a[2]; const base = P && P.$ === 'w' ? P.path : ''; const nm = 'Nuevo ' + (++dynN); const path = base ? base + '/' + nm : nm; const W = { $: 'w', path, node: { name: nm, kind: 'container', kids: [] }, kind: 'container', props: {}, dyn: true }; widgets.set(path, W); return W; });
+    reg(['sethudwidgetparent'], a => { const P = a[0], C = a[1]; if (!P || !C || P.$ !== 'w' || C.$ !== 'w') return null; const old = C.path, np = P.path + '/' + old.split('/').pop(); widgets.delete(old); C.path = np; widgets.set(np, C); return null; });
     reg(['notifyshowtips'], a => { log('i', 'Aviso: ' + a.map(x => fmt(x)).join(' ')); return null; });
     reg(['dispatchusercustomevent'], async (a, c) => { const uid = String(a[0]); const hs = ev.custom.filter(h => h.args[0] && h.args[0].v === uid); if (!hs.length) warnOnce('ce:' + uid, 'Nadie escucha el evento «' + uid + '».'); hs.forEach(h => spawn(h, a.slice(1))); return null; });
 
@@ -194,6 +202,8 @@
         case 'bool': return !!e.v;
         case 'null': return null;
         case 'var': { const s = scopeGet(env, e.name); if (s) return s.get(e.name); if (gvars.has(e.name)) return gvars.get(e.name); warnOnce('v:' + e.name, 'La variable «' + e.name + '» no tiene valor: se usa nulo.'); return null; }
+        case 'paren': return ex(e.e, env, t);
+        case 'as': return ex(e.e, env, t);
         case 'gvar': return gvars.has(e.name) ? gvars.get(e.name) : null;
         case 'list': { const r = []; for (const x of e.items) r.push(await ex(x, env, t)); return r; }
         case 'un': { const v = await ex(e.a, env, t); return e.op === '-' ? (isVec(v) ? vec(-v.x, -v.y, -v.z) : -num(v)) : !v; }
@@ -221,7 +231,7 @@
       for (const a of e.args) args.push(await ex(a, env, t));
       const n = canon(name);
       if (n === 'wait' || n === 'waitforseconds') { await sleep(Math.max(0, num(args[0])) / speed); if (t.epoch !== epoch) throw new Abort(); return null; }
-      if (n === 'waitfornextframe') { await sleep(16 / speed); if (t.epoch !== epoch) throw new Abort(); return null; }
+      if (n === 'waitfornextframe' || n === 'wait_frame' || n === 'waitframe') { await sleep(16 / speed); if (t.epoch !== epoch) throw new Abort(); return null; }
       if (n === 'set' || n === 'setentityproperty') { setProp(args[0], args[2], args[3]); return null; }
       if (n === 'get' || n === 'getentityproperty') return getProp(args[0], args[2]);
       if (B[n]) return B[n](args, t, n);

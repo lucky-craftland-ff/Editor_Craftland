@@ -147,7 +147,6 @@
     };
   }
 
-  // Tres paletas independientes, guardadas en este navegador.
   const paletteDefaults = {
     bg: '#000000',
     outline: '#ffffff',
@@ -182,7 +181,6 @@
     });
   });
 
-  // Events
   let t = null;
   $('#q').addEventListener('input', () => { clearTimeout(t); t = setTimeout(applyFilter, 180); });
   $('#f-type').addEventListener('change', applyFilter);
@@ -209,7 +207,6 @@
   $('#next').onclick = () => { page++; render(); window.scrollTo({top:0,behavior:'smooth'}); };
 
 
-  // ---------- Descargar ZIP (plantillas de Craftland) ----------
   const MODES = [
     { id: 'hud-inyectado', title: '1. Descargar como HUD inyectado',
       desc: 'HUD con una imagen por ID (sprite *ID), sin script.' },
@@ -276,7 +273,6 @@
   $('#btn-zip-cur').addEventListener('click', () => openExport('cur'));
   $('#btn-zip-all').addEventListener('click', () => openExport('all'));
 
-  // Load data
   fetch('data/AllItemID.json')
     .then(r => {
       if (!r.ok) throw new Error('HTTP ' + r.status);

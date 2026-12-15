@@ -1,0 +1,14 @@
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1200,height:800}});const e=[];p.on('pageerror',x=>e.push(x.message));
+p.on('dialog',d=>d.accept());
+await p.goto('http://localhost:8765/index.html');await p.waitForTimeout(800);
+await p.click('button[data-tab="hud"]');
+await p.setInputFiles('#imp','/tmp/em.zip');await p.waitForTimeout(2500);
+console.log('hist1',await p.$$eval('.hhist',x=>x.length),await p.$eval('.hhist',x=>x.style.display));
+await p.setInputFiles('#imp','/tmp/em_safe.zip');await p.waitForTimeout(2500);
+console.log('hist2',await p.$eval('.hhist',x=>x.style.display),await p.$$eval('.hhist option',x=>x.map(y=>y.textContent)));
+await p.evaluate(()=>[...document.querySelectorAll('.hhist button')].find(x=>x.textContent==='Usar').click());await p.waitForTimeout(1500);
+console.log('after use',await p.evaluate(()=>CTSApp.S().hud.name),await p.$$eval('.hhist option',x=>x.length));
+await p.evaluate(()=>[...document.querySelectorAll('.hhist button')].find(x=>x.textContent==='Borrar todas').click());await p.waitForTimeout(500);
+console.log('cleared',await p.$eval('.hhist',x=>x.style.display));
+console.log(e);await b.close()})();

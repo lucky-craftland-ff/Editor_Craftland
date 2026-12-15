@@ -1,4 +1,3 @@
-/* Íconos predeterminados de Craftland (nombres de sprite). Fuente: HUD de categorías + mapas del usuario. */
 (function(G){G.CTS_ICONOS={
  "Símbolo": [
   "T_34_M_WS_ICON_AIM",

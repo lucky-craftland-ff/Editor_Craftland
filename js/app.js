@@ -1,11 +1,9 @@
-/* ===== mapas de Craftland: lectura, edición de scripts/HUDs y guardado ===== */
 try{const r=parseInt(localStorage.getItem('cts_rows'),10);if(r>0&&window.CTS&&CTS.LAYOUT)CTS.LAYOUT.rows=r}catch(e){}
 (function(G){
 const CTS=G.CTS;const {fields,ld,vi,concat,unutf8,gzip,gunzip,parseGraph,serGraph,zipRead,zipWrite}=CTS;
 const D=v=>{const o={};for(const[k,e]of v[1])o[k]=e;return o};
 const gget=(g,k)=>{const r=g[1].find(x=>x[0]===k);return r&&r[1]};
 const TYPE_NAMES={11:'global',14:'player',15:'team'};
-/* ---------- MD5 ---------- */
 function md5(u8){
   const K=new Uint32Array(64),S=[7,12,17,22,5,9,14,20,4,11,16,23,6,10,15,21];
   for(let i=0;i<64;i++)K[i]=Math.floor(Math.abs(Math.sin(i+1))*4294967296)>>>0;
@@ -22,7 +20,6 @@ function md5(u8){
   const out=new Uint8Array(16),ov=new DataView(out.buffer);ov.setUint32(0,a0,true);ov.setUint32(4,b0,true);ov.setUint32(8,c0,true);ov.setUint32(12,d0,true);return out;
 }
 const eq=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
-/* ---------- utilidades de grafo ---------- */
 function normalizeCmp(){return G.CTSApp&&G.CTSApp.normalizeForCompare}
 function hasByteEnc(g){return JSON.stringify(g,(k,x)=>typeof x==='bigint'?String(x):x).includes('"x10"')}
 function keepIdsOf(g){
@@ -33,7 +30,6 @@ function keepIdsOf(g){
 }
 function widgetIdMap(roots){const m={};const w=n=>{m[n.path.join('/')]=n.id;n.kids.forEach(w)};roots.forEach(w);return m}
 function widgetPathMap(roots){const m={};const w=n=>{m[n.id]=n.path.join('/');n.kids.forEach(w)};roots.forEach(w);return m}
-/* ---------- abrir ---------- */
 const Map_={};
 Map_.md5=md5;
 Map_.open=async function(bytes,fileName){
@@ -51,15 +47,11 @@ Map_.open=async function(bytes,fileName){
   M.graphs=M.top.find(([k])=>k==='graphs')[1][1];
   M.gid=g=>gget(g,'id')[1];
   M.byId={};M.graphs.forEach(g=>M.byId[M.gid(g)]=g);
-  // bindings (meta f87)
   M.bind=[];
   if(M.meta){for(const x of fields(M.meta).filter(x=>x.f===87)){for(const s of fields(x.pl)){if(s.f!==2)continue;const q={};fields(s.pl).forEach(y=>q[y.f]=y);if(q[2]&&q[3])M.bind.push({type:Number(q[1]?q[1].pl:0),name:unutf8(q[2].pl),gid:unutf8(q[3].pl)})}}}
-  // nombre del mapa
   M.mapName='';if(M.meta){const f2=fields(M.meta).find(x=>x.f===2);if(f2&&f2.w===2)M.mapName=unutf8(f2.pl)}
-  // nombres de objetos (UserLevelData f2.f3)
   M.entNames={};
   try{const f2=fields(M.uld).find(x=>x.f===2);for(const e of fields(f2.pl).filter(x=>x.f===3)){const q=fields(e.pl);const id=q.find(x=>x.f===1);if(!id)continue;let nm='';for(const c of q.filter(x=>x.f===4)){const s=fields(c.pl).find(x=>x.f===7&&x.w===2);if(s){nm=unutf8(s.pl);break}}M.entNames[unutf8(id.pl)]=nm}}catch(e){}
-  // HUDs (f4)
   M.huds=[];
   const f4=M.pdF.find(x=>x.f===4);
   if(f4)for(const t of fields(f4.pl)){
@@ -70,7 +62,6 @@ Map_.open=async function(bytes,fileName){
   M.hudByNum=id=>M.huds.find(h=>h.hudId===id);
   return M;
 };
-/* ---------- lista de scripts ---------- */
 Map_.list=function(M){
   const out=[];const seen=new Set();
   const labelCount={};
@@ -85,17 +76,14 @@ Map_.list=function(M){
     else push({gid:b.gid,kind:'type',type:b.type,label:'Tipo '+b.type+' ('+b.name+')'});
   }
   for(const g of M.graphs){const id=M.gid(g);if(!seen.has(id))push({gid:id,kind:'other',label:'Script sin enlace ('+id.slice(0,11)+'…)'})}
-  // etiquetas con número cuando hay varios del mismo tipo
   for(const r of out){if(['global','team','player'].includes(r.kind)&&labelCount[r.kind]>1)r.label+=' ('+r.n+' de '+labelCount[r.kind]+')'}
   return out;
 };
-/* ---------- código de un grafo ---------- */
 function hudRoots(M,rec){const h=rec.kind==='hud'?M.hudByNum(rec.hudId):null;return h?h.roots:null}
 Map_.code=function(M,gid){
   if(M.cache[gid])return M.cache[gid];
   const g=M.byId[gid];const rec=Map_.list(M).find(r=>r.gid===gid)||{kind:'other'};
   const roots=hudRoots(M,rec);
-  // el texto base se descompila con la interfaz ORIGINAL del HUD
   const h=rec.kind==='hud'?M.hudByNum(rec.hudId):null;
   const origRoots=h?CTS.decodeTree(ld(12,fields(h.orig)[0].pl)).roots:null;if(origRoots)CTS.layout(origRoots);
   const widgetPath=origRoots?widgetPathMap(origRoots):undefined;
@@ -128,7 +116,6 @@ Map_.apply=function(M,gid,text){
   set('lastEditTime',['s',String(Math.floor(Date.now()/1000))]);
   M.applied[gid]=text;delete M.drafts[gid];M.dirtyGraphs.add(gid);return r;
 };
-/* crea un script de CLIENTE vacío enlazado igual que el script base (misma clave del meta f87) */
 Map_.addClient=function(M,gid){
   const base=M.bind.find(b=>b.gid===gid);if(!base||!M.byId[gid])return null;
   const prefix=gid.replace(/[0-9a-fA-F-]{36}$/,'')||'GR_';const cgid=prefix+CTS.uuid();
@@ -158,7 +145,6 @@ Map_.addHud=function(M,name){
   M.huds.push(h);M.dirtyHuds.add(id);return h;
 };
 Map_.pending=function(M){return Object.keys(M.drafts).filter(gid=>M.drafts[gid]!==(M.applied[gid]!==undefined?M.applied[gid]:Map_.code(M,gid).text))};
-/* ---------- HUDs ---------- */
 Map_.setHudText=function(M,hudId,text){
   const h=M.hudByNum(hudId);h.text=text;
   const pw=CTS.parseWidgets(text);const errs=pw.errors||[];h.errors=errs;
@@ -171,7 +157,6 @@ Map_.renameHud=function(M,hudId,name){
   const first=h.text.split('\n')[0];const nf=first.replace(/\s+treename="[^"]*"/,'')+' treename="'+n+'"';
   Map_.setHudText(M,hudId,nf+h.text.slice(first.length));h.name=n;return true;
 };
-/* ---------- guardar ---------- */
 Map_.applyAll=function(M){
   const bad=[];for(const gid of Map_.pending(M)){const r=Map_.apply(M,gid,M.drafts[gid]);if(r.errors.length)bad.push({gid,errors:r.errors})}
   return bad;
@@ -181,7 +166,6 @@ Map_.save=async function(M,targetSlot){
   if(!Number.isInteger(targetSlot)||targetSlot<1||targetSlot>99)throw new Error('La ranura debe ser un número entero entre 1 y 99');
   const bad=Map_.applyAll(M);if(bad.length)throw Object.assign(new Error('Hay scripts con errores'),{bad});
   for(const h of M.huds){if(h.errors&&h.errors.some(e=>e.level==='error'))throw new Error('El HUD «'+h.name+'» tiene errores en la interfaz')}
-  // 1) ProjectData
   let f1raw=M.pdF.find(x=>x.f===1).raw;
   if(M.dirtyGraphs.size){
     const gzNew=await gzip(serGraph(M.top));
@@ -198,7 +182,6 @@ Map_.save=async function(M,targetSlot){
     f4raw=ld(4,concat(trees));
   }
   const pd=concat([...M.pdF.map(x=>x.f===1?f1raw:(x.f===4&&f4raw)?f4raw:x.raw),...(f4raw&&!M.pdF.some(x=>x.f===4)?[f4raw]:[])]);
-  // 2) meta: tamaño y MD5
   let meta=M.meta;
   if(meta&&M.bindDirty){
     const added=M.bind.filter(b=>b.added);let done=false;
@@ -218,7 +201,6 @@ Map_.save=async function(M,targetSlot){
     let data=e.data;
     if(e.name===M.prefix+'ProjectData_slot_'+M.slot+'.bytes')data=pd;
     if(meta&&e.name===M.prefix+'ProjectData_slot_'+M.slot+'.meta')data=meta;
-    // Algunos mapas incluyen el número de ranura también en este campo JSON.
     if(/\.json$/i.test(name)){
       try{const t=new TextDecoder().decode(data).replace(/("MJNLFOEDNDI"\s*:\s*)\d+/,'$1'+targetSlot);data=new TextEncoder().encode(t)}catch(_){ }
     }
@@ -230,7 +212,6 @@ G.CTS.Map=Map_;
 })(typeof window!=='undefined'?window:globalThis);
 
 
-/* ===== lógica de la aplicación ===== */
 (function(G){
 const CTS=G.CTS;const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const el=(t,a={},...c)=>{const e=document.createElement(t);for(const[k,v]of Object.entries(a)){if(k==='class')e.className=v;else if(k==='html')e.innerHTML=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(k,v===true?'':v)}for(const x of c.flat())e.append(x&&x.nodeType?x:document.createTextNode(x??''));return e};
@@ -255,9 +236,26 @@ const PANEL_WIDGETS="hud name=\"Panel Hacker\" id=28 size=1048x590\ncontainer Bo
 const PANEL_CLIENT="# ===== PANEL HACKER (Script Cliente) =====\n# NOTA: WorldToScreenPoint devuelve directamente coordenadas del HUD (origen en el centro, y hacia arriba;\n# el HUD mide 750 de alto y 750 x ancho/alto de pantalla de ancho). No hace falta convertir.\n# Se inicia con el botón INICIAR (igual que tu versión: el dueño llega como parámetro «Dueño»).\n# Botón «Sentido de la línea»: cambia el signo del ángulo (1 / -1).\n# Línea de depuración (amarillo, abajo): valores crudos. Quita el texto de Debug al terminar.\n\nfn `Widget por Ruta`(Hud: any, Yo: any, Ruta: String) -> HudWidget:\n    return GetWidgetFromCustomHudByString(Yo, Hud, Ruta)\n\nfn `Poner Imagen`(Hud: any, Yo: any, Ruta: String, X: Int, Y: Int, Ancho: Int, Alto: Int):\n    var W: any = `Widget por Ruta`(Hud, Yo, Ruta)\n    set(W, \"HudImageWidget\", \"HudWidget.AnchorPosition\", vec3(X, Y, 0))\n    set(W, \"HudImageWidget\", \"HudWidget.Size\", vec2(Ancho, Alto))\n\nfn `Mostrar Slot`(Hud: any, Yo: any, Slot: Int, Visible: Bool):\n    var W: any = `Widget por Ruta`(Hud, Yo, \"Box/Slot\" + ToString(Slot))\n    set(W, \"HudEmptyWidget\", \"HudWidget.ActiveSelf\", Visible)\n\nfn `Poner Texto`(Hud: any, Yo: any, Ruta: String, Texto: String):\n    set(`Widget por Ruta`(Hud, Yo, Ruta), \"HudLabelWidget\", \"HudLabelWidget.Text\", Texto)\n\nfn `Leer Entero`(Hud: any, Yo: any, Ruta: String, Defecto: Int) -> Int:\n    var Ok: Bool, V: Int = String2Int(get(`Widget por Ruta`(Hud, Yo, Ruta), \"HudLabelWidget\", \"HudLabelWidget.Text\"))\n    var R: Int = Defecto\n    if Ok:\n        R = V\n    return R\n\nfn `Script del Clien`(Dueño: any):\n    # ---------- CONFIGURACIÓN ----------\n    var MAX_SLOTS: Int = 6\n    var ALTURA_ENEMIGO: Float = 1.8\n    var FIJO_X: Int = 0\n    var FIJO_Y: Int = 350\n    var GROSOR: Int = 3\n    var DEBUG: Bool = true\n    # -----------------------------------\n    var Hud: any = ThisEntity()\n    var Yo: any = Dueño\n    var Prueba: Float = Atan2(1, 0)\n    var Factor: Float = 1.0\n    if Abs(Prueba) < 3.2:\n        Factor = 57.2958\n    var YPrimero: Bool = Abs(Prueba) > 0.01\n    while true:\n        var Res: Vector2 = GetRenderResolution()\n        var ResX: Float = Vector2GetX(Res)\n        var ResY: Float = Vector2GetY(Res)\n        var Signo: Int = `Leer Entero`(Hud, Yo, \"Box/Controles/SignoVal\", 1)\n        var MiEquipo: any = get(Yo, \"Player\", \"Player.HostTeamEntity\")\n        var Lista: List = AllPlayers()\n        var Usados: Int = 0\n        for Indice in range(0, ArrayLength(Lista), 1):\n            var Enemigo: any = ArrayElementByIndex(Lista, Indice)\n            var SuEquipo: any = get(Enemigo, \"Player\", \"Player.HostTeamEntity\")\n            if Enemigo != Yo and SuEquipo != MiEquipo and Usados < MAX_SLOTS:\n                var Pies: Vector3 = get(Enemigo, \"Player\", \"Player.DirectPositionVec3\")\n                var Cabeza: Vector3 = VectorAdd(Pies, vec3(0, ALTURA_ENEMIGO, 0))\n                var OkPies: Bool, PosPies: Vector2 = WorldToScreenPoint(Pies)\n                var OkCab: Bool, PosCab: Vector2 = WorldToScreenPoint(Cabeza)\n                if OkPies and OkCab:\n                    Usados += 1\n                    var PX: Int = Round(Vector2GetX(PosPies))\n                    var PY: Int = Round(Vector2GetY(PosPies))\n                    var CX: Int = Round(Vector2GetX(PosCab))\n                    var CY: Int = Round(Vector2GetY(PosCab))\n                    var Alto: Int = CY - PY\n                    if Alto < 0:\n                        Alto = 0 - Alto\n                    var Ancho: Int = Alto / 2\n                    var MedioX: Int = (PX + CX) / 2\n                    var MedioY: Int = (PY + CY) / 2\n                    var Techo: Int = MedioY + (Alto / 2)\n                    if CY > PY:\n                        Techo = CY\n                    else:\n                        Techo = PY\n                    var Piso: Int = MedioY - (Alto / 2)\n                    var Base: String = \"Box/Slot\" + ToString(Usados) + \"/\"\n                    `Mostrar Slot`(Hud, Yo, Usados, true)\n                    `Poner Imagen`(Hud, Yo, Base + \"Arriba\", MedioX, Techo, Ancho, GROSOR)\n                    `Poner Imagen`(Hud, Yo, Base + \"Abajo\", MedioX, Piso, Ancho, GROSOR)\n                    `Poner Imagen`(Hud, Yo, Base + \"Izq\", MedioX - (Ancho / 2), MedioY, GROSOR, Alto)\n                    `Poner Imagen`(Hud, Yo, Base + \"Der\", MedioX + (Ancho / 2), MedioY, GROSOR, Alto)\n                    # Línea: una punta fija en (FIJO_X, FIJO_Y), la otra en el techo de la caja\n                    var DX: Int = MedioX - FIJO_X\n                    var DY: Int = Techo - FIJO_Y\n                    var Largo: Float = Sqrt((DX * DX) + (DY * DY))\n                    var Ang: Float = 0.0\n                    if YPrimero:\n                        Ang = Atan2(DY, DX)\n                    else:\n                        Ang = Atan2(DX, DY)\n                    var Grados: Float = Ang * Factor * Signo\n                    var L: any = `Widget por Ruta`(Hud, Yo, Base + \"Linea\")\n                    set(L, \"HudImageWidget\", \"HudWidget.AnchorPosition\", vec3((FIJO_X + MedioX) / 2, (FIJO_Y + Techo) / 2, 0))\n                    set(L, \"HudImageWidget\", \"HudWidget.Size\", vec2(Largo, 2))\n                    set(L, \"HudImageWidget\", \"HudWidget.Angle\", Grados)\n                    if DEBUG and Usados == 1:\n                        `Poner Texto`(Hud, Yo, \"Box/Controles/Debug\", \"Res \" + ToString(Round(ResX)) + \"x\" + ToString(Round(ResY)) + \" pies \" + ToString(Round(Vector2GetX(PosPies))) + \",\" + ToString(Round(Vector2GetY(PosPies))) + \" cab \" + ToString(Round(Vector2GetX(PosCab))) + \",\" + ToString(Round(Vector2GetY(PosCab))) + \" HUD \" + ToString(MedioX) + \",\" + ToString(MedioY) + \" atan \" + ToString(Round(Prueba * 100.0)))\n        for K in range(Usados + 1, MAX_SLOTS + 1, 1):\n            `Mostrar Slot`(Hud, Yo, K, false)\n        wait_frame()\n\non press(\"Box/Controles/BtnIniciar\", jugador):\n    var H0: any = ThisEntity()\n    set(`Widget por Ruta`(H0, jugador, \"Box/Controles/BtnIniciar\"), \"HudButtonWidget\", \"HudWidget.ActiveSelf\", false)\n    `Script del Clien`(jugador)\n\n\non press(\"Box/Controles/BtnSigno\", jugador):\n    var H2: any = ThisEntity()\n    var S2: Int = 0 - `Leer Entero`(H2, jugador, \"Box/Controles/SignoVal\", 1)\n    `Poner Texto`(H2, jugador, \"Box/Controles/SignoVal\", ToString(S2))\n";
 const DEFAULT_HUD_CODE=`# Script del HUD. Los widgets se nombran por su ruta.\non press("Box/Boton", jugador):\n    set(W("Box/Titulo"), "HudLabelWidget", "HudLabelWidget.Text", "¡Funciona!")\n\nfn W(ruta: String) -> any:\n    return GetWidgetFromCustomHudByString(GetEntityOwner(ThisEntity()), ThisEntity(), ruta)\n`;
 let S={tab:'script',script:{name:'Mi plantilla',desc:'',code:STARTERS['fn-ret'],cover:null,coverMode:'cover',mode:'code'},hud:{name:'Mi HUD',widgets:DEFAULT_HUD_WIDGETS,code:DEFAULT_HUD_CODE,cover:null,coverMode:'cover',mode:'code',sub:'ui',meta:{}},custom:{},enc:{script:'byte',hud:'l'}};
+const HIST_MAX=10;
+const hid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const HDB={
+  db:null,
+  open(){return this.db||(this.db=new Promise((ok,no)=>{try{const r=indexedDB.open('cte_hud_hist',1);r.onupgradeneeded=()=>r.result.createObjectStore('h',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}}))},
+  async tx(mode,fn){const d=await this.open();return new Promise((ok,no)=>{const t=d.transaction('h',mode),st=t.objectStore('h');const q=fn(st);t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error);t.onabort=()=>no(t.error)})},
+  async list(){try{const a=await this.tx('readonly',st=>st.getAll());return (a||[]).sort((x,y)=>y.t-x.t)}catch(e){return[]}},
+  async put(r){try{await this.tx('readwrite',st=>st.put(r));const a=await this.list();for(const x of a.slice(HIST_MAX))await this.del(x.id)}catch(e){}},
+  async del(id){try{await this.tx('readwrite',st=>st.delete(id))}catch(e){}},
+  async clear(){try{await this.tx('readwrite',st=>st.clear())}catch(e){}}
+};
+function snapHud(){
+  const h=S.hud;if(!h._hid)h._hid=hid();
+  const vacio=h.widgets===DEFAULT_HUD_WIDGETS&&h.code===DEFAULT_HUD_CODE&&!(h.clientCode||'').trim();
+  if(vacio)return null;
+  try{return {id:h._hid,t:Date.now(),name:h.name||'HUD',hud:structuredClone(h),enc:S.enc.hud,useSafe:!!S.useSafe}}catch(e){return null}
+}
+function archiveHud(){const r=snapHud();if(r)HDB.put(r)}
 function save(){try{const o=JSON.parse(JSON.stringify(S,(k,v)=>v instanceof Uint8Array?{__u8:Array.from(v)}:v));localStorage.setItem(STORE,JSON.stringify(o))}catch(e){}}
 function load(){try{const t=localStorage.getItem(STORE);if(!t)return;const o=JSON.parse(t,(k,v)=>v&&v.__u8?Uint8Array.from(v.__u8):v);S=Object.assign(S,o);S.script=Object.assign({mode:'code',coverMode:'cover'},o.script);S.hud=Object.assign({mode:'code',coverMode:'cover',sub:'ui'},o.hud)}catch(e){}CTS.CUSTOM=S.custom||{}}
-/* ---------- utilidades ---------- */
 function toast(msg,kind){const t=el('div',{class:'toast '+(kind||'')},msg);$('#toasts').append(t);setTimeout(()=>t.classList.add('out'),3200);setTimeout(()=>t.remove(),3800)}
 function download(name,bytes,mime){const b=new Blob([bytes],{type:mime||'application/octet-stream'});const a=el('a',{href:URL.createObjectURL(b),download:name});document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
 const safeName=s=>(s||'plantilla').trim().replace(/[\\/:*?"<>|]+/g,'_').slice(0,80)||'plantilla';
@@ -290,7 +288,6 @@ async function defaultCover(name,W,H,hud){
   return rgbPng(c);
 }
 function bytesToUrl(u8){return URL.createObjectURL(new Blob([u8],{type:'image/png'}))}
-/* ---------- compilación ---------- */
 function compileScript(code,opts){const pr=CTS.parseProgram(code);const cp=CTS.compileProgram(pr.items,opts);return{errors:[...pr.errors,...cp.errors],warnings:cp.warnings,cp}}
 function widgetIdMap(roots){const m={};(function w(n){m[n.path.join('/')]=n.id;n.kids.forEach(w)})(roots[0]);for(let i=1;i<roots.length;i++)(function w(n){m[n.path.join('/')]=n.id;n.kids.forEach(w)})(roots[i]);return m}
 function clientBanErrors(text,contents){
@@ -312,7 +309,6 @@ function checkHud(){
     out.clientErrors=[...rc.errors,...clientBanErrors(S.hud.clientCode,rc.cp.contents)];out.clientWarnings=rc.warnings;out.ccp=rc.cp}
   return out;
 }
-/* ---------- generación ---------- */
 async function buildScript(){
   const r=compileScript(S.script.code,{enc:S.enc.script});
   if(r.errors.length)return{errors:r.errors};
@@ -330,7 +326,6 @@ async function buildHud(){
   const meta=Object.assign({},c.pw.meta,{name:S.hud.name||c.pw.meta.name});meta.nextId=S.hud.meta&&S.hud.meta.nextId;
   const enc=CTS.encodeTree(c.pw.roots,meta);
   const gid='GR_'+CTS.uuid();
-  // recompilar con el graphId real (los eventos de botón lo llevan dentro)
   const r2=compileScript(hudCodeEff(),{enc:S.enc.hud,widgets:c.ids,graphId:gid});
   const graph=['o',[['id',['s',gid]],['declare',['i',0]],['lastEditTime',['s',String(Math.floor(Date.now()/1000))]],['graphVarDefines',['a',r2.cp.gdefs]],['contents',['a',r2.cp.contents]],['canvas',['o',[['positionX',['f',-1200]],['positionY',['f',-300]],['scale',['f',0.2]]]]]]];
   let graphs=[graph],graphIds=[gid],rcw=[],gidMain=gid;
@@ -345,7 +340,6 @@ async function buildHud(){
   const td=await CTS.buildTemplateData({kind:'hud',guid,name:S.hud.name,cover,graphTop:top,treeBytes:enc.bytes,hudId:meta.hudId||2,nxt:enc.nxt,nwidgets:enc.flat.length,graphId:gidMain,graphIds});
   const zip=await CTS.zipTemplate('hud',guid,td,cover);return{zip,errors:[],warnings:[...c.warnings,...r2.warnings,...c.clientWarnings,...rcw],guid};
 }
-/* ---------- importar ---------- */
 function learnBlocks(graph){
   const added=[];const D=v=>{const o={};for(const[k,e]of v[1])o[k]=e;return o};
   (function w(v){
@@ -398,10 +392,11 @@ function pickTemplate(ts){
 }
 function loadHudSinScript(t){
   const decoded=CTS.decodeTree(t.f12);decoded.meta.name=t.name;CTS.layout(decoded.roots);
-  S.hud=Object.assign(S.hud,{name:t.name,widgets:CTS.widgetsToText(decoded.roots,decoded.meta),code:'# (sin script de HUD)\n',clientCode:'',cover:t.cover,meta:{nextId:decoded.meta.nextId},safe:null,noScript:true});S.useSafe=false;S.enc.hud=S.enc.hud||'l';S.tab='hud';
+  S.hud=Object.assign(S.hud,{_hid:hid(),name:t.name,widgets:CTS.widgetsToText(decoded.roots,decoded.meta),code:'# (sin script de HUD)\n',clientCode:'',cover:t.cover,meta:{nextId:decoded.meta.nextId},safe:null,noScript:true});S.useSafe=false;S.enc.hud=S.enc.hud||'l';S.tab='hud';
   save();if(G.CTSRender)G.CTSRender();toast('HUD sin script importado: se exportará también sin script (puedes cambiarlo con la casilla «HUD sin script»)','ok');
 }
 function loadTemplate(t){
+  if(t.kind==='hud')archiveHud();
   if(t.kind==='hud'&&!t.graphBytes)return loadHudSinScript(t);
   const top=CTS.parseGraph(t.graphBytes);
   const gk=top.find(([k])=>k==='graphs'||k==='graph')[1];const glist=gk[0]==='a'?gk[1]:[gk];
@@ -421,13 +416,13 @@ function loadTemplate(t){
     if(cdec.unknown)dec.unknown=[...dec.unknown,...cdec.unknown]}
   const coverBytes=t.cover;
   if(t.kind==='hud'){
-    S.hud=Object.assign(S.hud,{name:t.name,widgets:CTS.widgetsToText(decoded.roots,decoded.meta),code:soloCliente?'# (sin script de HUD)\n':dec.text,clientCode:soloCliente?dec.text:(cdec?cdec.text:''),soloCliente,cover:coverBytes,meta:{nextId:decoded.meta.nextId},noScript:false,safe:{graphTop:top,f12:t.f12,f4:t.f4,fid:fid.level}});S.enc.hud=enc;S.tab='hud';
+    S.hud=Object.assign(S.hud,{_hid:hid(),name:t.name,widgets:CTS.widgetsToText(decoded.roots,decoded.meta),code:soloCliente?'# (sin script de HUD)\n':dec.text,clientCode:soloCliente?dec.text:(cdec?cdec.text:''),soloCliente,cover:coverBytes,meta:{nextId:decoded.meta.nextId},noScript:false,useSafe:fid.level==='bad',safe:{graphTop:top,f12:t.f12,f4:t.f4,fid:fid.level}});S.enc.hud=enc;S.tab='hud';
   }else{
     S.script=Object.assign(S.script,{name:t.name,desc:t.desc,code:dec.text,cover:coverBytes,safe:{graphTop:top,fid:fid.level}});S.enc.script=enc;S.tab='script';
   }
   save();if(G.CTSRender)G.CTSRender();
   const msgs=[fid.msg];if(added.length)msgs.push('Bloques nuevos aprendidos: '+added.join(', '));if(dec.unknown.length)msgs.push('Bloques desconocidos: '+dec.unknown.join(', '));
-  toast(msgs.join(' · '),fid.level==='bad'?'warn':'ok');
+  if(t.kind==='hud'&&fid.level==='bad')msgs.push('Se activó el «Modo seguro» para conservar el script original; se desactiva solo si editas el script');toast(msgs.join(' · '),fid.level==='bad'?'warn':'ok');
 }
 function extractTemplate(t){
   if(t.kind==='object')throw new Error('es una plantilla de objetos');
@@ -460,15 +455,13 @@ function pickSaved(host,kinds,onPick){
   host.append(back);show();
 }
 
-G.CTSApp={pickSaved,extractTemplate,S:()=>S,save,load,el,$,$$,toast,download,safeName,fileToPng,defaultCover,bytesToUrl,STARTERS,SCRIPT_SIZE,HUD_SIZE,compileScript,checkHud,buildScript,buildHud,importZip,fidelity,fidelityWith,set:(s)=>{S=s},DEFAULT_HUD_WIDGETS,DEFAULT_HUD_CODE,PANEL_WIDGETS,PANEL_CLIENT};
+G.CTSApp={HDB,hid,archiveHud,pickSaved,extractTemplate,S:()=>S,save,load,el,$,$$,toast,download,safeName,fileToPng,defaultCover,bytesToUrl,STARTERS,SCRIPT_SIZE,HUD_SIZE,compileScript,checkHud,buildScript,buildHud,importZip,fidelity,fidelityWith,set:(s)=>{S=s},DEFAULT_HUD_WIDGETS,DEFAULT_HUD_CODE,PANEL_WIDGETS,PANEL_CLIENT};
 })(window);
 
-/* ===== interfaz ===== */
 (function(G){
 const A=G.CTSApp,CTS=G.CTS,{el,$,$$,toast,download,safeName,save}=A;
 let busy=false;
 const TYPES=['Int','Float','String','Bool','List','Vector3','Vector2','any'];
-/* ---------- editor de código ---------- */
 function codeEditor(get,set,onChange,errs,opts){
   opts=opts||{};
   const ta=el('textarea',{class:'code',spellcheck:'false',autocapitalize:'off',autocomplete:'off',wrap:'off'});ta.value=get();if(opts.readonly)ta.readOnly=true;
@@ -551,11 +544,9 @@ function codeEditor(get,set,onChange,errs,opts){
   wrap.insert=(txt)=>{const s=ta.selectionStart;const ls=ta.value.lastIndexOf('\n',s-1)+1;const ind=/^ */.exec(ta.value.slice(ls,s))[0];ta.setRangeText(txt.split('\n').join('\n'+ind),s,ta.selectionEnd,'end');ta.dispatchEvent(new Event('input',{bubbles:true}));ta.focus()};
   return wrap;
 }
-/* ---------- editor de bloques (filas apiladas) ---------- */
 const KW_CHOICES=[['var','var x: Int = 0'],['asignar','x = x + 1'],['if','if x > 0:'],['else','else:'],['while','while x < 10:'],['for','for i in range(0, 10, 1):'],['llamar','MiFuncion(x)'],['wait','wait(500)'],['wait_frame','wait_frame()'],['set','set(entidad, "Clase", "Propiedad", valor)'],['return','return x'],['break','break'],['pass','pass'],['comentario','# comentario']];
 function textToRows(text){return text.replace(/\r\n?/g,'\n').split('\n').map(l=>{const m=/^[ \t]*/.exec(l)[0].replace(/\t/g,'    ').length;return{ind:Math.floor(m/4),text:l.trim()}}).filter((r,i,a)=>!(r.text===''&&(i===a.length-1)))}
 function rowsToText(rows){return rows.map(r=>'    '.repeat(r.ind)+r.text).join('\n')+'\n'}
-/* editor de bloques en pantalla completa (js/blocks.js) */
 function widgetPaths(text){try{const out=[];(function w(l,pre){(l||[]).forEach(n=>{const p=pre?pre+'/'+n.name:n.name;out.push(p);w(n.kids||n.children,p)})})(CTS.parseWidgets(text).roots,'');return out}catch(e){return[]}}
 function openBlocks(scripts,start,after){if(!window.CTSBlocks){toast('El editor de bloques no cargó','err');return}CTSBlocks.open({scripts,start:start||0,widgets:scripts.widgets,hudText:scripts.hudText,switchTo:scripts.switchTo,onClose:()=>{after&&after()}})}
 function blockEditor(get,set,onChange,errs){
@@ -590,7 +581,6 @@ function blockEditor(get,set,onChange,errs){
   box.goto=ln=>{const c=box.children[ln-1];if(c){c.scrollIntoView({block:'center'});c.classList.add('flash');setTimeout(()=>c.classList.remove('flash'),1200)}};
   return box;
 }
-/* ---------- selector de bloques del catálogo ---------- */
 function snippetFor(name,d){
   const ps=(d.params||[]).filter(p=>!['outvar','empty'].includes(p.k));
   const args=ps.map(p=>p.k==='rawstr'?'"'+p.n+'"':p.n).join(', ');
@@ -609,7 +599,6 @@ function catalogPicker(onPick,opts){
   const dlg=el('div',{class:'modal'},el('div',{class:'dlg wide'},el('h3',{},'Bloques del catálogo'),q,list,el('div',{class:'btns'},el('button',{class:'ghost',onclick:()=>dlg.remove()},'Cerrar'))));
   document.body.append(dlg);draw();q.focus();
 }
-/* ---------- panel de problemas ---------- */
 function problems(list,jump){
   const box=el('div',{class:'problems'});
   if(!list.length){box.append(el('div',{class:'okmsg'},'✓ Sin errores ni avisos'));return box}
@@ -619,7 +608,6 @@ function problems(list,jump){
   if(list.length>60)box.append(el('div',{class:'muted'},'… y '+(list.length-60)+' más'));
   return box;
 }
-/* ---------- portada ---------- */
 function coverPicker(kind){
   const S=A.S()[kind],[W,H]=kind==='script'?A.SCRIPT_SIZE:A.HUD_SIZE;
   const box=el('div',{class:'cover'});
@@ -630,7 +618,6 @@ function coverPicker(kind){
   box.append(img,el('div',{class:'ctl'},el('small',{},'Portada '+W+'×'+H+' px (el tamaño que usan las plantillas)'),el('div',{class:'btns'},el('button',{onclick:()=>file.click()},'Elegir imagen…'),el('button',{class:'ghost',onclick:()=>{S.cover=null;save();draw()}},'Usar la automática')),mode),file);
   draw();box.redraw=draw;return box;
 }
-/* ---------- pestaña Scripts ---------- */
 function viewScript(){
   const St=A.S(),S=St.script;const root=el('section',{class:'view'});
   let editor,errsCache=[];
@@ -662,7 +649,6 @@ function viewScript(){
   edHolder.addEventListener('input',live);
   return root;
 }
-/* ---------- vista previa de HUD ---------- */
 function previewSprite(g,img,c,l,t,w,h){
   let hx=String(c||'FFFFFFFF');hx=hx.length===6?hx+'FF':hx.padStart(8,'F');const a=parseInt(hx.slice(6,8),16)/255;
   g.save();g.globalAlpha=a;
@@ -676,7 +662,6 @@ function drawPreview(canvas,roots){
   const g=canvas.getContext('2d');const W=canvas.width=canvas.clientWidth*devicePixelRatio||600,H=canvas.height=canvas.clientHeight*devicePixelRatio||360;g.clearRect(0,0,W,H);
   if(!roots||!roots.length){return}
   const flat=CTS.layout(roots);
-  // límites
   let minx=1e9,maxx=-1e9,miny=1e9,maxy=-1e9;const abs=[];
   const al=n=>{if(n.kind==='container'||!n.color)return 1;const h=String(n.color).replace('#','');return h.length>=8?parseInt(h.slice(6,8),16)/255:1};
   (function w(n,ox,oy,pa){const x=ox+n.x,y=oy+n.y;abs.push([n,x,y,pa]);if(n.kind!=='container'||n.w<400){minx=Math.min(minx,x-n.w/2);maxx=Math.max(maxx,x+n.w/2);miny=Math.min(miny,y-n.h/2);maxy=Math.max(maxy,y+n.h/2)}n.kids.forEach(k=>w(k,x,y,pa*al(n)))})(roots[0],0,0,1);
@@ -694,7 +679,6 @@ function drawPreview(canvas,roots){
   g.globalAlpha=1;
 }
 window.CTSdrawPreview=drawPreview;
-/* ---------- pestaña HUDs ---------- */
 function viewHud(){
   const St=A.S(),S=St.hud;const root=el('section',{class:'view'});let uiEd,codeEd,errsUi=[],errsCode=[],errsCli=[];
   const meta=el('div',{class:'card meta'},
@@ -711,10 +695,11 @@ function viewHud(){
   };
   const sub=el('div',{class:'seg'},[['ui','Interfaz (widgets)'],['code','Script'],['client','Script Cliente']].map(([k,t])=>el('button',{class:S.sub===k?'on':'',onclick:()=>{S.sub=k;save();render()}},t)));
   const openBlH=()=>{const sc=[{group:'Script HUD',label:S.name||'HUD',get:()=>S.code,set:v=>{S.code=v;save()},check:t=>{const c=A.checkHud();return [...c.codeErrors,...c.codeWarnings]},client:{get:()=>S.clientCode||'',set:v=>{S.clientCode=v;save()},check:t=>{const c=A.checkHud();return [...c.clientErrors,...c.clientWarnings]}}}];sc.widgets=widgetPaths(S.widgets);sc.hudText=()=>S.widgets;sc.switchTo={label:'🖼 Editor HUD',fn:()=>openUiH()};openBlocks(sc,0,()=>render())};
-  const openUiH=()=>CTSEditor.open({text:S.widgets,onChange:t=>{S.widgets=t;save()},onClose:()=>render(),switchTo:{label:'🧩 Bloques',fn:()=>openBlH()}});
+  const openUiH=()=>CTSEditor.open({sim:()=>({code:S.clientCode&&S.clientCode.trim()?S.clientCode:S.code,title:S.name}),text:S.widgets,onChange:t=>{S.widgets=t;save()},onClose:()=>render(),switchTo:{label:'🧩 Bloques',fn:()=>openBlH()}});
   const modeBtns=el('button',{class:'primary',onclick:()=>openBlH()},'🧩 Bloques (pantalla completa)');
   const mkUi=()=>codeEditor(()=>S.widgets,v=>{S.widgets=v;save()},null,()=>errsUi);
-  const mkCode=()=>S.sub==='client'?codeEditor(()=>S.clientCode||'',v=>{S.clientCode=v;save()},null,()=>errsCli):codeEditor(()=>S.code,v=>{S.code=v;save()},null,()=>errsCode);
+  const unsafe=()=>{if(S.useSafe){S.useSafe=false;toast('Modo seguro desactivado: se exportará el script editado','warn')}};
+  const mkCode=()=>S.sub==='client'?codeEditor(()=>S.clientCode||'',v=>{if(v!==(S.clientCode||''))unsafe();S.clientCode=v;save()},null,()=>errsCli):codeEditor(()=>S.code,v=>{if(v!==S.code)unsafe();S.code=v;save()},null,()=>errsCode);
   uiEd=mkUi();codeEd=mkCode();
   const edHolder=el('div',{class:'edholder'},S.sub==='ui'?uiEd:codeEd);
   const openTrad=()=>{const cli=S.sub==='client';const v=window.CTE_RAPIDAS.openUrl('tools/traductor/index.html','Traductor de HUD');
@@ -724,11 +709,10 @@ function viewHud(){
       else if(e.data.type==='close'){window.removeEventListener('message',on);v.close()}};
     window.addEventListener('message',on)};
   const bar=el('div',{class:'bar'},sub,S.sub==='code'?modeBtns:null,
-    S.sub!=='ui'?el('button',{onclick:openTrad},'🌐 Traducir'):null,
     S.sub==='client'?el('button',{class:'primary',onclick:()=>{S.sub='client';openBlH()}},'🧩 Bloques (pantalla completa)'):null,
+    S.sub!=='ui'?el('button',{onclick:openTrad},'🌐 Traducir'):null,
     S.sub!=='ui'?el('button',{onclick:()=>catalogPicker(t=>{if(S.sub==='client'){codeEd.insert&&codeEd.insert(t);return}if(S.mode==='blocks'){S.code=S.code.replace(/\n*$/,'\n')+'    '+t+'\n';save();render()}else codeEd.insert&&codeEd.insert(t)},{client:S.sub==='client'})},'＋ Bloque'):
       el('select',{onchange:e=>{const v=e.target.value;if(!v)return;const lines={container:'container Nombre pos=0,0 size=100,100',image:'image Nombre pos=0,0 size=100,100 color=#FFFFFF sprite=T_34_M_WS_ICON_SQUARE',label:'label Nombre pos=0,0 size=200,30 text="Texto" font=20 align=center color=#FFFFFF',button:'button Nombre pos=0,0 size=120,50 color=#FFFFFF01'};uiEd.insert&&uiEd.insert(lines[v]);e.target.value=''}},el('option',{value:''},'＋ Widget…'),['container','image','label','button'].map(k=>el('option',{value:k},k))),
-    S.sub==='client'?el('button',{class:'ghost',onclick:()=>{if((S.clientCode||'').trim()&&!confirm('Esto reemplaza la interfaz, el script y el Script Cliente actuales por el ejemplo «Panel Hacker». ¿Continuar?'))return;S.name='Panel Hacker';S.widgets=A.PANEL_WIDGETS;S.code="# (sin script de HUD)\n";S.clientCode=A.PANEL_CLIENT;save();render()}},'Cargar ejemplo Panel Hacker'):null,
     S.sub==='ui'?el('button',{class:'primary',onclick:()=>openUiH()},'🖼 Editor visual (pantalla completa)'):null,
     el('button',{class:'ghost',onclick:()=>{const c=check();toast(c.errors.length+c.codeErrors.length+c.clientErrors.length?'Hay errores':'Todo correcto','ok')}},'Validar'));
   const cliNote=null;
@@ -745,12 +729,23 @@ function viewHud(){
       download(safeName(S.name)+'.zip',r.zip,'application/zip');toast('«'+safeName(S.name)+'.zip» generado','ok')}catch(e){toast('Error: '+e.message,'err')}finally{busy=false}}},'Generar plantilla HUD .zip');
   const left=el('div',{class:'card'},bar,cliNote,noRow,safeRow,edHolder,prob,gen);
   const right=el('div',{class:'card prev'},el('h4',{},'Vista previa (aproximada)'),canvas);
-  root.append(meta,el('div',{class:'two'},left,right));
+  const histBox=el('div',{class:'card hhist',style:'display:none;align-items:center;gap:.5em;flex-wrap:wrap'});
+  const drawHist=async()=>{
+    const cur=S._hid||(S._hid=A.hid());const all=(await A.HDB.list()).filter(x=>x.id!==cur);
+    histBox.innerHTML='';if(!all.length){histBox.style.display='none';return}
+    histBox.style.display='flex';
+    const sel2=el('select',{},el('option',{value:''},'En uso: '+(S.name||'HUD')),all.map(x=>el('option',{value:x.id},x.name+' · '+new Date(x.t).toLocaleString('es',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))));
+    histBox.append(el('b',{style:'font-size:.9em'},'Plantillas usadas'),sel2,
+      el('button',{onclick:async()=>{const id=sel2.value;if(!id)return;const r=all.find(x=>x.id===id);if(!r)return;A.archiveHud();await A.HDB.del(id);A.S().hud=r.hud;A.S().enc.hud=r.enc;A.S().useSafe=r.useSafe;save();render()}},'Usar'),
+      el('button',{class:'ghost',onclick:async()=>{const id=sel2.value;if(!id)return;await A.HDB.del(id);drawHist()}},'Borrar'),
+      el('button',{class:'ghost',onclick:async()=>{if(!confirm('¿Borrar todas las plantillas usadas?'))return;await A.HDB.clear();drawHist()}},'Borrar todas'));
+  };
+  drawHist();
+  root.append(meta,histBox,el('div',{class:'two'},left,right));
   setTimeout(check,0);edHolder.addEventListener('input',()=>{clearTimeout(check.t);check.t=setTimeout(check,300)});
   addEventListener('resize',()=>check.t=setTimeout(check,150),{once:true});
   return root;
 }
-/* ---------- pestaña Catálogo ---------- */
 function viewCatalog(){
   const root=el('section',{class:'view'});const St=A.S();
   const q=el('input',{class:'search',placeholder:'Buscar bloques o propiedades…'});const list=el('div',{class:'catlist'});
@@ -762,7 +757,6 @@ function viewCatalog(){
     if(s){const ps=(CTS.PROPS||[]).filter(p=>(p.c+'.'+p.p).toLowerCase().includes(s)).slice(0,60);if(ps.length){list.append(el('h4',{class:'cathead'},'Propiedades'));ps.forEach(p=>list.append(el('div',{class:'bl'},el('b',{},p.p),el('span',{class:'pill c'},p.c),el('code',{},'set(entidad, "'+p.c+'", "'+p.p+'", valor)'))))}}
   };
   q.addEventListener('input',draw);
-  // formulario de bloque propio
   const f={name:el('input',{placeholder:'NombreDelBloque'}),kind:el('select',{},['expr','action'].map(k=>el('option',{value:k},k==='expr'?'Devuelve un valor (expresión)':'Instrucción (acción)'))),ret:el('select',{},TYPES.map(t=>el('option',{},t))),bodies:el('input',{type:'number',min:'0',max:'4',value:'1'}),params:el('textarea',{rows:'4',placeholder:'Un parámetro por línea:  nombre:Tipo:clase\nclases: node (expresión), rawstr (texto fijo), rawint (número fijo), raw1 (enum corto), rawbool, vec3, outvar (variable de salida), empty (conector vacío)\nej.  jugador:Player:node\n     texto:String:rawstr'}),desc:el('input',{placeholder:'Descripción corta'})};
   const add=el('button',{class:'primary',onclick:()=>{
     const n=f.name.value.trim();if(!/^[A-Za-z_][A-Za-z0-9_]*$/.test(n)){toast('El nombre debe ser una palabra sin espacios','err');return}
@@ -776,11 +770,9 @@ function viewCatalog(){
       el('label',{},'Nombre (typeName)',f.name),el('label',{},'Tipo',f.kind),el('label',{},'Tipo que devuelve (si es expresión)',f.ret),el('label',{},'Cantidad de cuerpos internos (instrucciones)',f.bodies),el('label',{},'Parámetros',f.params),el('label',{},'Descripción',f.desc),add,exp));
   draw();return root;
 }
-/* ---------- manual ---------- */
 function viewManual(){
   const root=el('section',{class:'view manual'});root.innerHTML=(G.CTS_LANG==='en'&&G.CTS_MANUAL_EN)||G.CTS_MANUAL||'<p>Manual no disponible</p>';return root;
 }
-/* ---------- mapas: pestañas 3 a 8 ---------- */
 let MAP=null;const MS={sel:{},hud:null,sub:'ui'};
 const MAPS=CTS.Map;
 async function openMapFile(file){
@@ -810,7 +802,6 @@ function noMapCard(){
     el('label',{class:'btn primary'},'Abrir mapa .zip…',el('input',{type:'file',accept:'.zip',hidden:true,onchange:e=>{if(e.target.files[0])openMapFile(e.target.files[0]);e.target.value=''}})));
 }
 function banner(kind,text){return el('div',{class:'banner '+kind},text)}
-/* editor de código de un grafo del mapa */
 function graphPanel(rec){
   const gid=rec.gid;const info=MAPS.code(MAP,gid);const box=el('div',{class:'graphpanel'});
   let editor,errs=[];const prob=el('div');const state=el('div');
@@ -832,7 +823,7 @@ function graphPanel(rec){
 function openMapHudUi(hudId){
   const h=MAP.hudByNum(hudId);if(!h)return;
   const rec=MAPS.list(MAP).find(r=>r.kind==='hud'&&r.hudId===hudId&&!r.client);
-  CTSEditor.open({text:h.text,onChange:t=>{h.text=t;MAPS.setHudText(MAP,h.hudId,t)},onClose:()=>render(),switchTo:rec?{label:'🧩 Bloques',fn:()=>openMapBlocks(rec.gid)}:null});
+  CTSEditor.open({sim:()=>{const cl=MAPS.list(MAP).find(r=>r.kind==='hud'&&r.hudId===hudId&&r.client),sv=rec;const g=cl||sv;return {code:g?MAPS.current(MAP,g.gid):'',title:h.name||''}},text:h.text,onChange:t=>{h.text=t;MAPS.setHudText(MAP,h.hudId,t)},onClose:()=>render(),switchTo:rec?{label:'🧩 Bloques',fn:()=>openMapBlocks(rec.gid)}:null});
 }
 function openMapBlocks(gid){
   const recs=MAPS.list(MAP),gname={global:'Global',team:'Equipo',player:'Jugador',object:'Objetos',hud:'Script HUD',type:'Componentes',other:'Otros'};
@@ -871,7 +862,6 @@ const viewClient=()=>mapScriptView({key:'client',filter:r=>r.client,alwaysSelect
 const viewGlobal=()=>mapScriptView({key:'global',filter:r=>!r.client&&r.kind==='global',empty:'Este mapa no tiene Script Global.',create:'global'});
 const viewTeam=()=>mapScriptView({key:'team',filter:r=>!r.client&&r.kind==='team',empty:'Este mapa no tiene Script del Equipo.',create:'team'});
 const viewPlayer=()=>mapScriptView({key:'player',filter:r=>!r.client&&r.kind==='player',empty:'Este mapa no tiene Script del Jugador.',create:'player'});
-/* HUDs del mapa */
 function viewMapHuds(){
   const root=el('section',{class:'view'});if(!MAP){root.append(noMapCard());return root}
   root.append(mapHeader());
@@ -914,7 +904,6 @@ function viewMapHud(){
   root.append(card);return root;
 }
 
-/* ---------- Buscar y reemplazar en todo el mapa ---------- */
 const FS={q:'',r:'',cs:false,ww:false,re:false,sc:true,hd:true,risky:false,msg:null,err:''};
 function fsRegex(){FS.err='';if(!FS.q)return null;let src=FS.re?FS.q:FS.q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');if(FS.ww)src='\\b(?:'+src+')\\b';try{return new RegExp(src,FS.cs?'g':'gi')}catch(e){FS.err=e.message;return null}}
 function fsCollect(){
@@ -976,7 +965,6 @@ function viewFind(){
     el('small',{class:'muted'},'Atajo: Ctrl+Shift+H en cualquier parte. Dentro de un editor, Ctrl+Shift+L selecciona todas las coincidencias (varios cursores) y Ctrl+D agrega la siguiente.')),out);
   draw();return root;
 }
-/* ---------- Inspector de archivos ---------- */
 const INS={files:[],name:'',raw:null,zip:false,sel:0,mode:'info',filter:'',page:0,cache:{}};
 const isZip=u=>u.length>22&&u[0]===0x50&&u[1]===0x4b;
 async function openInspect(file){
@@ -1116,7 +1104,6 @@ function viewCreator(){
   if(G.CTS_LIBRARY_RENDER) G.CTS_LIBRARY_RENDER(root);
   return root;
 }
-/* ---------- armazón ---------- */
 function render(){
   const St=A.S();const main=$('#main');main.innerHTML='';
   $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===St.tab));

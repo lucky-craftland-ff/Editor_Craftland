@@ -1,6 +1,3 @@
-/* Editor de bloques a pantalla completa (horizontal en móvil), parecido al del juego.
- * Trabaja sobre el código del Taller: texto -> AST (CTSAst.parse) -> bloques -> texto (CTSAst.print).
- * Uso: CTSBlocks.open({ scripts:[{group,label,get,set,check, client:{get,set,check}}], start:0, widgets:[rutas], onClose }) */
 (function (G) {
   'use strict';
   const CTS = G.CTS, AST = G.CTSAst;
@@ -18,7 +15,6 @@
 .cbe .stack{position:absolute;white-space:nowrap}
 .cbe .hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;color:#777;font-size:1.5em;pointer-events:none;width:60%;line-height:1.5}
 .cbe .hint b{color:#d4a017;font-weight:400}
-/* bloques */
 .cbe .stack.lse{z-index:3}
 .cbe .swb{background:#f5b400;color:#111;border:0;border-radius:.3em;padding:0 .9em;font-weight:700;font-size:1.15em;min-height:2.2em}
 .cbe .cswatch{width:2.2em;height:1.6em;border:2px solid #fff;border-radius:.3em;padding:0}
@@ -70,10 +66,8 @@
 .cbe .dg{position:fixed;pointer-events:none;z-index:100000;opacity:.9;filter:drop-shadow(0 6px 8px rgba(0,0,0,.5))}
 .cbe .notes{background:#f2e6a0;color:#333;font-size:1.1em;padding:.2em .6em;border-radius:.2em;display:block;width:max-content}
 .cbe .notes textarea{background:transparent;border:0;color:#333;width:22em;height:2.4em;resize:both}
-/* barra de herramientas del bloque seleccionado */
 .cbe .tb{position:absolute;z-index:9;display:flex;gap:.3em;background:#0d0f14;padding:.25em;border-radius:.4em;transform:translate(0,-115%)}
 .cbe .tb button{background:#2d3340;border:0;width:2.4em;height:2.4em;font-size:1.2em;border-radius:.3em}
-/* panel izquierdo */
 .cbe .pal{position:absolute;left:.9em;top:0;bottom:0;width:36%;min-width:260px;max-width:460px;background:#0e0e14;display:flex;flex-direction:column;z-index:6;box-shadow:4px 0 14px rgba(0,0,0,.5)}
 .cbe .pal.mini{width:8.6em;min-width:0}
 .cbe .pal .top{display:flex;align-items:center;gap:.5em;padding:.6em .8em;background:#17171f;height:4em;flex:none}
@@ -93,7 +87,6 @@
 .cbe .pi{display:flex;align-items:center;gap:.6em;margin:.55em 0}
 .cbe .pi .q{flex:none;width:1.9em;height:1.9em;background:#fff;color:#111;border:0;border-radius:.2em;font-weight:700}
 .cbe .pi .pv{pointer-events:none;overflow:hidden}
-/* barra superior */
 .cbe .topr{position:absolute;right:10em;top:.6em;display:flex;gap:.6em;z-index:7}
 .cbe .sel1{display:flex;align-items:center;gap:.7em;background:#0e0e14;border:2px solid transparent;padding:.55em .9em;font-size:1.3em;text-transform:uppercase;min-width:11em;justify-content:space-between;cursor:pointer}
 .cbe .sel1.on{border-color:#ffd54a}
@@ -109,7 +102,6 @@
 .cbe .rr hr{width:70%;border:0;border-top:1px solid #333;margin:.2em 0}
 .cbe .dbg{position:absolute;right:.7em;bottom:.7em;background:none;border:0;display:flex;flex-direction:column;align-items:center;font-size:1.3em;z-index:7}
 .cbe .dbg b{font-size:2.6em;font-weight:400;line-height:1}
-.cbe .simb{bottom:6.6em}
 .cbe .zm{position:absolute;right:11.4em;bottom:.8em;display:flex;gap:.3em;z-index:7}
 .cbe .zm button{width:2.4em;height:2.4em;background:rgba(20,20,30,.85);border:0;font-size:1.3em}
 .cbe .modal{position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:30;display:flex;align-items:center;justify-content:center}
@@ -162,7 +154,6 @@
     return e;
   }
 
-  /* ---------- nombres en español, alias y etiquetas ---------- */
   const ALIAS = { print: 'PrintString', len: 'ArrayLength', str: 'ToString', color: 'ColorGetter', rand: 'RandomInt', floor: 'Floor', abs: 'Abs', round: 'Round', clamp: 'Clamp', strlen: 'StrLen', find: 'StrFind', replace: 'StrReplace', split: 'SplitString', join: 'StringJoin', strip: 'StringStrip', lower: 'StringLower', upper: 'StringUpper', append: 'ListAppend', clear: 'ListClear', contains: 'ListContains', indexof: 'ListIndexOf', isnil: 'IsNil', now: 'GetServerTime', this: 'ThisEntity', globalent: 'GetGlobalEntity', owner: 'GetEntityOwner', children: 'GetChildren', child: 'GetChildByName', parent: 'GetParent', clone: 'CloneEntity', remove: 'RemoveEntity', vec2: 'NewVector2', sub: 'StrSub', wait: 'WaitForSeconds', wait_frame: 'WaitForNextFrame', set: 'SetEntityProperty', get: 'GetEntityProperty', vec3: 'NewVector3' };
   const REV = {}; Object.entries(ALIAS).forEach(([a, b]) => REV[b] = a);
   const ES = {
@@ -215,7 +206,6 @@
   }
   const STRUCT = new Set(['ConstFloatOrInt', 'ConstString', 'ConstBool', 'Null', 'EmptyList', 'DefLocalVar', 'GetLocalVar', 'SetLocalVar', 'Arithmetic', 'Comparer', 'LogicalOperation', 'Not', 'Negate', 'StrConcat', 'If', 'IfElse', 'For', 'While', 'ForEach', 'ProcessCtlBreak', 'ProcessCtlReturnVoid', 'DefFuncWithoutReturn', 'DefFuncWithReturn', 'CallActionFunc', 'CallDataFunc', 'ConstVector3', 'UserCustomEvent', 'OnAwake', 'OnUpdate', 'OnPressHudButton', 'OnReleaseHudButton', 'DispatchUserCustomEvent', 'GetSelfGraphProperty', 'SetSelfGraphProperty']);
 
-  /* ---------- catálogo de la paleta ---------- */
   function catalog(ctx) {
     const itemOf = ([n, d]) => {
       const nm = REV[n] || n;
@@ -266,7 +256,6 @@
     ];
   }
 
-  /* ====================================================================== */
   function open(opts) {
     if (G.CTSEs && !G.CTSEs._ld) { G.CTSEs._ld = 1; G.CTSEs.load('data/nombres-es.json'); }
     if (!document.getElementById('cbe-css')) document.head.append(mk('style', { id: 'cbe-css' }, CSS));
@@ -282,7 +271,6 @@
     const trashB = mk('button', { onclick: () => showTrash() }, mk('b', { style: 'font-size:1.6em' }, '🗑'), mk('span', {}, 'Papelera'));
     const toast = (t) => { const b = mk('div', { class: 'banner' }, t); root.append(b); setTimeout(() => b.remove(), 2600); };
 
-    /* ---------- consultas sobre el programa ---------- */
     const allStmts = cb => { const w = l => l.forEach(s => { cb(s); if (s.body) w(s.body); (s.elifs || []).forEach(e => w(e.body)); if (s.else) w(s.else); }); w(items); loose.forEach(L => L.list && w(L.list)); };
     const fnList = () => items.filter(s => s.k === 'fn');
     const fnMap = () => { const m = {}; fnList().forEach(f => m[f.name] = f); return m; };
@@ -297,16 +285,21 @@
       return { loc: [...loc], glob: [...glob], types, gtypes };
     }
 
-    /* ---------- cargar / guardar ---------- */
     function savedTpl() {
       const A = G.CTSApp; if (!A || !A.pickSaved) { toast('No disponible'); return; }
       A.pickSaved(root, ['script', 'hud'], part => {
         let code = clientMode ? (part.clientCode || part.code) : (part.code || part.clientCode);
         if (!code || !code.trim()) { toast('Esa plantilla no tiene script'); return; }
         const r = AST.parse(code); if (r.errors.length) { toast('No se pudo leer el script de la plantilla: línea ' + r.errors[0].line); return; }
-        const n0 = items.length; r.items.forEach(it => { AST.tag(it); items.push(it); pos.push({ x: 0, y: 0 }); });
-        (r.loose || []).forEach(l => loose.push(l)); AST.tag(loose);
-        autoLayout(true); commit(true); toast(r.items.length + ' bloque(s) de «' + (part.name || 'plantilla') + '» agregados');
+        const addNow = () => {
+          r.items.forEach(it => { AST.tag(it); items.push(it); pos.push({ x: 0, y: 0 }); });
+          (r.loose || []).forEach(l => loose.push(l)); AST.tag(loose);
+          autoLayout(true); commit(true); toast(r.items.length + ' bloque(s) de «' + (part.name || 'plantilla') + '» agregados');
+        };
+        const m = modal('«' + (part.name || 'Plantilla') + '»', mk('div', { style: 'padding:.3em 0' }, '¿Quieres agregarlo al script actual o cargarlo como uno nuevo?'), [
+          mk('button', { onclick: () => m.remove() }, 'Cancelar'),
+          mk('button', { onclick: () => { if (items.length && !confirm('Esto reemplaza el script que estás editando. ¿Continuar?')) return; m.remove(); tgt().set(code); load(); toast('Script «' + (part.name || 'plantilla') + '» cargado como nuevo'); } }, 'Cargar como nuevo'),
+          mk('button', { class: 'pri', onclick: () => { m.remove(); addNow(); } }, 'Agregar al diseño actual')]);
       });
     }
     function load() {
@@ -331,12 +324,10 @@
       stage.querySelectorAll('.sb').forEach(el => { const n = el._node, e = n && by[n._pl]; el.classList.toggle('err', !!(e && e.level === 'error')); el.classList.toggle('warn', !!(e && e.level !== 'error')); if (el.firstChild) el.firstChild.title = e ? e.msg : ''; });
     }
 
-    /* ---------- colores ---------- */
     const callColor = e => { const m = fnMap(); if (m[e.name]) return C.func; const d = defOf(e.name); return d ? catColor(d.cat) : C.accion; };
     const stmtColor = s => ({ on: C.evento, start: C.evento, fn: C.func, graphvar: C.variable, var: C.variable, assign: C.variable, if: C.logica, while: C.logica, for: C.logica, foreach: C.logica, return: C.logica, break: C.logica, pass: C.logica, dispatch: C.accion })[s.k] || (s.k === 'callstmt' ? callColor(s.e) : C.accion);
     function exprColor(e) { switch (e.k) { case 'var': case 'gvar': return C.variable; case 'bin': return ['+', '-', '*', '/', '%'].includes(e.op) ? C.datos : C.logica; case 'un': return e.op === 'not' ? C.logica : C.datos; case 'call': return callColor(e); case 'paren': return exprColor(e.e); default: return C.datos; } }
 
-    /* ---------- representación en DOM ---------- */
     const redraw = () => commit(true), touch = () => commit(false);
     const esn = x => G.CTSEs ? G.CTSEs.es(x) : x;
     const dl = (id, arr) => mk('datalist', { id }, arr.map(v => mk('option', { value: v })));
@@ -415,7 +406,6 @@
       return out;
     }
 
-    /* ---------- variables, nombres y utilidades de bloques ---------- */
     const SVG_SET = '<svg viewBox="0 0 26 16" width="26" height="16" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M3 3l7 10M10 3L3 13"/><path d="M15 6h8M15 11h8"/></svg>';
     const vh = (name, g) => { const h = mk('span', { class: 'vh', title: 'Arrastra para usar esta variable' }, '◆'); h.addEventListener('pointerdown', ev => blockDown(ev, 'new', { item: { expr: true, label: typeof name === 'function' ? name() : name, mk: () => ({ k: g ? 'gvar' : 'var', name: typeof name === 'function' ? name() : name }) } })); return h; };
     function renameUses(kind, from, to, scope) {
@@ -446,7 +436,6 @@
     const expT = t => t && t !== 'any' ? { alts: [t], label: tES(t) } : null;
     function binExp(e) { return e.op === 'and' || e.op === 'or' ? EXP_BOOL : ['+', '-', '*', '/', '%'].includes(e.op) ? EXP_NUM : null; }
 
-    /* instrucciones */
     function stmtHead(s, list) {
       const ev = { awake: 'Al iniciar', update: 'Cada fotograma', press: 'Al pulsar botón', release: 'Al soltar botón', custom: 'Al recibir evento' };
       const sl = (o, k, exp, op) => slot({ o, k }, Object.assign({ exp }, op || {}));
@@ -513,7 +502,6 @@
       return sb;
     }
 
-    /* ---------- escenario ---------- */
     const tb = mk('div', { class: 'tb' });
     function render() {
       stage.textContent = ''; stage.append(dl('cbe-loc', declared().loc), dl('cbe-glob', declared().glob), dl('cbe-cls', [...new Set((CTS.PROPS || []).map(p => esn(p.c)))]), dl('cbe-w', opts.widgets || []));
@@ -555,7 +543,6 @@
     }
     function findRef(n) { let r = null; const test = (o, k) => { if (o[k] === n) r = { o, k }; }; (function w(x) { if (!x || typeof x !== 'object' || r) return; if (Array.isArray(x)) { x.forEach((v, i) => { test(x, i); w(v); }); return; } for (const k in x) { if (k === '_id') continue; test(x, k); w(x[k]); } })([items, loose]); return r; }
 
-    /* menú de ranura vacía */
     function popMenu(anchor, title, rows) {
       root.querySelectorAll('.mn').forEach(m => m.remove());
       const m = mk('div', { class: 'mn' }, title ? mk('div', { class: 't' }, title) : null, rows.map(([t, f]) => mk('button', { onclick: ev => { ev.stopPropagation(); m.remove(); f(); } }, t)));
@@ -577,7 +564,6 @@
     }
     let pendingSlot = null, pendingExp = null, filterOn = false;
 
-    /* ---------- tipos y compatibilidad de huecos ---------- */
     const BASIC = new Set(['Int', 'Float', 'Number', 'String', 'Bool', 'Vector2', 'Vector3', 'List']), ENT_T = /Hud|Entity|Player|Skeleton|Widget|Team|Object/;
     function typeOf(n) {
       switch (n.k) {
@@ -606,7 +592,6 @@
     const expText = exp => { if (!exp) return ''; const l = exp.label && !/^p\d+$/.test(exp.label) ? CTSEs_es(exp.label) : ''; const ty = (exp.alts || []).map(a => ENT_T.test(a) && !/^(Hud|Entity)$/.test(a) ? CTSEs_es(a) : tES(a)).filter((v, i, a) => a.indexOf(v) === i).slice(0, 6).join(', '); return (l ? l + ' — ' : '') + ty; };
     const CTSEs_es = x => G.CTSEs ? G.CTSEs.es(x) : x;
 
-    /* ---------- «+» -> el panel izquierdo muestra solo lo compatible ---------- */
     function openFilter(ref, exp) { pendingSlot = ref; pendingExp = exp || null; filterOn = true; searchIn.value = ''; selectNode(null); setPal(true); }
     function renderFiltered() {
       const q = searchIn.value.trim().toLowerCase(), exp = pendingExp, d = declared(), out = [];
@@ -621,7 +606,6 @@
       if (!hits.length) palBody.append(mk('div', { class: 'lb', style: 'padding:1em 0;white-space:normal' }, 'No hay bloques compatibles' + (q ? ' con esa búsqueda' : '') + '.'));
     }
 
-    /* ---------- panel VAR ---------- */
     let scopeTab = 'actual';
     const T2 = (label, color, make, extra) => Object.assign({ label, color, mk: make }, extra || {});
     const VT = [['Bool', 'Booleano'], ['Int', 'Entero'], ['Float', 'Flotante'], ['String', 'Cadena'], ['List', 'Lista'], ['any', 'Cualquier tipo'], ['Vector2', 'Vector2'], ['Vector3', 'Vector3']];
@@ -656,7 +640,6 @@
       setTimeout(() => { nm.focus(); nm.select(); }, 30);
     }
 
-    /* ---------- panel FUNC ---------- */
     function fnPanel() {
       palBody.append(ptabs());
       if (scopeTab === 'global') {
@@ -704,7 +687,6 @@
     }
     function goDef(name) { const f = fnList().find(x => x.name === name); if (!f) { toast('No hay definición de «' + name + '» en este script'); return; } const el = [...stage.querySelectorAll('.sb')].find(x => x._node === f); if (!el) return; selectNode(f); const r = el.getBoundingClientRect(), cr = cv.getBoundingClientRect(); view.x += cr.left + cr.width * .55 - r.left; view.y += cr.top + cr.height * .2 - r.top; applyView(); placeTb(); }
 
-    /* ---------- arrastrar y soltar ---------- */
     const toStage = (cx, cy) => { const r = cv.getBoundingClientRect(); return { x: (cx - r.left - view.x) / view.k, y: (cy - r.top - view.y) / view.k }; };
     function blockDown(ev, kind, info) {
       if (ev.button > 0) return; const isTouch = ev.pointerType === 'touch' || ev.pointerType === 'pen';
@@ -764,7 +746,7 @@
         if (d.type === 'stmt' && d.hot) { const l = d.hot.el._list; l.splice(d.hot.el._idx, 0, ...d.nodes); placed = true; }
         else if (d.type === 'expr' && d.hot) { const r = d.hot.el._ref; const old = r.o[r.k]; if (old && !isEmpty(old) && !['num', 'str', 'bool', 'null'].includes(old.k)) loose.push({ x: P2.x + 30, y: P2.y + 40, expr: old }); r.o[r.k] = d.nodes[0]; placed = true; }
         else if (d.type === 'newhat') { items.push(d.nodes[0]); pos.push(P2); placed = true; }
-        else if (d.type === 'stmt') { loose.push({ x: P2.x, y: P2.y, list: d.nodes }); placed = true; }   // suelto en cualquier parte
+        else if (d.type === 'stmt') { loose.push({ x: P2.x, y: P2.y, list: d.nodes }); placed = true; }
         else if (d.type === 'expr') { loose.push({ x: P2.x, y: P2.y, expr: d.nodes[0] }); placed = true; }
       }
       if (!placed && !del && d.origin) { if (d.origin.list) d.origin.list.splice(d.origin.idx, 0, ...d.nodes); else d.origin.ref.o[d.origin.ref.k] = d.nodes[0]; }
@@ -786,12 +768,11 @@
       l.splice(idx, 0, n); sel = n; commit(true); placeTb();
     }
 
-    /* ---------- paleta izquierda ---------- */
     const searchIn = mk('input', { placeholder: 'Busca bloques', type: 'text', spellcheck: 'false' });
     const rail = mk('div', { class: 'rail' }), palBody = mk('div', { class: 'body', style: 'touch-action:pan-y' });
     const pinB = mk('button', { class: 'pin', title: 'Fijar panel', onclick: () => { pinned = !pinned; pinB.classList.toggle('on', pinned); } }, '📌');
     const pal = mk('div', { class: 'pal' }, mk('div', { class: 'top' }, mk('button', { class: 'sr', onclick: () => { setPal(true); searchIn.focus(); } }, '🔍'), searchIn, pinB), mk('div', { class: 'mid' }, rail, palBody));
-    pal.addEventListener('pointerdown', ev => { if (pal.classList.contains('mini') && ev.target.closest('.rail')) { /* se abre con el clic del botón */ } });
+    pal.addEventListener('pointerdown', ev => { if (pal.classList.contains('mini') && ev.target.closest('.rail')) { } });
     let cat = null, openG = {}, palItem = null;
     function setPal(open) { pal.classList.toggle('mini', !open); if (open) renderPal(); }
     function renderPal() {
@@ -818,7 +799,6 @@
     searchIn.addEventListener('input', () => { if (pal.classList.contains('mini')) pal.classList.remove('mini'); renderPal(); });
     searchIn.addEventListener('keydown', e => e.stopPropagation());
 
-    /* ---------- barra superior / derecha ---------- */
     const GI = { Global: '🌐', Equipo: '👥', Jugador: '🏃', 'Script HUD': '▣', HUD: '▣', 'Punto de Inicio': '⚑' };
     const gOpen = new Set();
     const GORD = ['Global', 'Equipo', 'Jugador', 'Script HUD', 'HUD', 'Componentes', 'Otros', 'Script de cliente', 'Objetos'];
@@ -857,16 +837,29 @@
     function updUndo() { undoB.disabled = !undo.length; redoB.disabled = !redo.length; undoB.style.opacity = undo.length ? 1 : .3; redoB.style.opacity = redo.length ? 1 : .3; }
     const logB = mk('button', { onclick: showLog }, mk('b', { style: 'font-size:1.6em' }, '📋'), mk('span', { style: 'font-size:.8em' }, 'Registro de salida'));
     function logBtnBadge() { const n = errs.filter(e => e.level === 'error').length; logB.style.color = n ? '#ff8a8a' : ''; logB.lastChild.textContent = 'Registro de salida' + (errs.length ? ' (' + errs.length + ')' : ''); }
+    function openSim() { if (!G.CTSSim) { toast('El simulador no cargó'); return; } G.CTSSim.open({ host: root, code: curText, hudText: opts.hudText ? opts.hudText() : '', title: scripts[si].label || scripts[si].name || '' }); }
+    function openTool(n, t) { if (!G.CTE_RAPIDAS) { toast('No se pudo abrir la herramienta'); return; } G.CTE_RAPIDAS.open(n, t, root); }
+    function openTrad() {
+      if (!G.CTE_RAPIDAS) { toast('No se pudo abrir la herramienta'); return; }
+      const cli = clientMode && !!scripts[si].client, v = G.CTE_RAPIDAS.openUrl('tools/traductor/index.html', 'Traductor de HUD', root);
+      const on = e => {
+        if (e.origin !== location.origin || !e.data || e.data.cte !== 'trad') return;
+        if (e.data.type === 'ready') v.frame.contentWindow.postMessage({ cte: 'trad', type: 'init', code: curText, hudText: opts.hudText ? opts.hudText() : '', mode: cli ? 'client' : 'server' }, location.origin);
+        else if (e.data.type === 'apply') { removeEventListener('message', on); tgt().set(e.data.code); v.close(); load(); toast('Traducción aplicada al script'); }
+        else if (e.data.type === 'close') { removeEventListener('message', on); v.close(); }
+      };
+      addEventListener('message', on);
+    }
+    const isHudScript = () => scripts[si].group === 'Script HUD';
+    const toolsB = mk('button', { onclick: ev => popMenu(ev.currentTarget, 'Herramientas', [['▶ Simular', openSim]].concat(isHudScript() ? [['🌐 Traducir', openTrad]] : [], [['Conversor de color', () => openTool('color', 'Conversor de color')], ['Glosario de bloques', () => openTool('glosario', 'Glosario de bloques')]])) }, mk('b', { style: 'font-size:1.6em' }, '🧰'), mk('span', {}, 'Herramientas'));
     const rr = mk('div', { class: 'rr' }, undoB, mk('hr'), redoB, mk('hr'),
       mk('button', { onclick: ev => popMenu(ev.currentTarget, 'Plantilla', [['📂 Plantillas guardadas…', () => savedTpl()], ['Al iniciar (awake)', () => addHat({ k: 'on', event: 'awake', args: [], body: [] })], ['Cada fotograma (update)', () => addHat({ k: 'on', event: 'update', args: [], body: [] })], ['Al pulsar botón', () => addHat({ k: 'on', event: 'press', args: [STR(''), { k: 'var', name: 'jugador' }], body: [] })], ['Función', () => addHat({ k: 'fn', name: 'mi_funcion', params: [], ret: null, body: [] })], ['Variable', () => varModal()]]) }, mk('b', { style: 'font-size:1.6em' }, '👤'), mk('span', {}, 'Plantilla')),
-      mk('button', { onclick: showHelp }, mk('b', { style: 'font-size:1.6em' }, '❓'), mk('span', {}, 'Tutorial')), logB, trashB,
+      toolsB, mk('button', { onclick: showHelp }, mk('b', { style: 'font-size:1.6em' }, '❓'), mk('span', {}, 'Tutorial')), logB, trashB,
       mk('button', { onclick: ev => popMenu(ev.currentTarget, 'Más', [['Ver / editar código', showCode], ['Copiar código', copyCode], ['Ordenar bloques', () => { autoLayout(true); render(); }], ['Ajustar vista', fitView], ['Pantalla completa', () => { try { root.requestFullscreen && root.requestFullscreen(); } catch (e) { } }]]) }, mk('b', { style: 'font-size:1.6em' }, '▦'), mk('span', {}, 'Más')));
     const dbg = mk('button', { class: 'dbg', onclick: () => { runCheck(); setTimeout(() => { if (errs.length) showLog(); else toast('✓ Sin errores ni avisos'); }, 30); } }, mk('b', {}, '🎮'), mk('span', {}, 'Depurar'));
-    const simB = mk('button', { class: 'dbg simb', title: 'Probar este script con una simulación', onclick: () => { if (!G.CTSSim) { toast('El simulador no cargó'); return; } G.CTSSim.open({ host: root, code: curText, hudText: opts.hudText ? opts.hudText() : '', title: scripts[si].label || scripts[si].name || '' }); } }, mk('b', {}, '▶'), mk('span', {}, 'Simular'));
     const zm = mk('div', { class: 'zm' }, mk('button', { onclick: () => zoomBy(1.2) }, '+'), mk('button', { onclick: () => zoomBy(1 / 1.2) }, '−'), mk('button', { onclick: fitView }, '⤢'));
     function addHat(n) { AST.tag(n); const c = toStage(cv.getBoundingClientRect().left + cv.clientWidth * .55, cv.getBoundingClientRect().top + cv.clientHeight * .3); items.push(n); pos.push({ x: Math.round(c.x), y: Math.round(c.y) }); commit(true); }
 
-    /* ---------- papelera ---------- */
     function updTrashBtn() { trashB.lastChild.textContent = 'Papelera' + (trash.length ? ' (' + trash.length + ')' : ''); }
     function trashAdd(e) { if (e.t === 'stmts' && !e.nodes.length) return; trash.push(e); updTrashBtn(); }
     function restoreOne(e) {
@@ -897,7 +890,6 @@
       };
       draw();
     }
-    /* ---------- buscador de entidades / propiedades ---------- */
     function pickProp(call, mode) { // mode 1 = entidad (clase), 2 = propiedad
       const PR = CTS.PROPS || []; const classes = [...new Set(PR.map(p => p.c))];
       let cur = call.args[1] && call.args[1].k === 'str' ? call.args[1].v : '';
@@ -922,7 +914,6 @@
       q.addEventListener('input', draw); q.addEventListener('keydown', e => e.stopPropagation()); draw(); setTimeout(() => { try { q.focus(); } catch (e) { } }, 50);
     }
 
-    /* ---------- ventanas ---------- */
     function modal(title, body, btns) { const m = mk('div', { class: 'modal', onclick: e => { if (e.target === m) m.remove(); } }, mk('div', { class: 'box' }, mk('h4', {}, mk('span', {}, title), mk('button', { style: 'background:none;border:0;font-size:1.2em', onclick: () => m.remove() }, '✕')), mk('div', { class: 'bd' }, body), btns ? mk('div', { class: 'row2' }, btns) : null)); root.append(m); return m; }
     function showLog() {
       runCheck(); const body = mk('div', { class: 'lg' }, errs.length ? errs.map(e => mk('div', { class: 'l ' + e.level, onclick: () => { m.remove(); goLine(e.line); } }, 'línea ' + e.line + ' — ' + e.msg)) : mk('div', {}, '✓ Sin errores ni avisos'));
@@ -941,7 +932,6 @@
     }
     function copyCode() { const t = curText; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Código copiado'), () => { const a = mk('textarea'); a.value = t; root.append(a); a.select(); try { document.execCommand('copy'); toast('Código copiado'); } catch (e) { } a.remove(); }); }
 
-    /* ---------- vista ---------- */
     function zoomBy(f, cx, cy) { const r = cv.getBoundingClientRect(); cx = cx == null ? r.width / 2 : cx - r.left; cy = cy == null ? r.height / 2 : cy - r.top; const nk = clamp(view.k * f, .25, 2.5); view.x = cx - (cx - view.x) * (nk / view.k); view.y = cy - (cy - view.y) * (nk / view.k); view.k = nk; applyView(); placeTb(); }
     function fitView() { view.k = 1; view.x = pal.offsetWidth + 24; view.y = 24; applyView(); placeTb(); }
     const PAINT = '.bh,.cfoot,.cmid,.eb,.tb,.slot,.notes,input,select,button,textarea,.dg';
@@ -970,11 +960,10 @@
     addEventListener('pointerup', up); addEventListener('pointercancel', up);
     cv.addEventListener('wheel', e => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX, e.clientY); }, { passive: false });
 
-    /* ---------- montaje y cierre ---------- */
     const rotMsg = mk('div', { class: 'rot' }, 'Gira el teléfono a horizontal para usar el editor de bloques.');
     const chkOri = () => { root.classList.toggle('portrait', innerHeight > innerWidth * 1.05 && innerWidth < 800); root.classList.toggle('mob', innerHeight < 560 || (matchMedia && matchMedia('(pointer:coarse)').matches)); };
     const t0 = Date.now(); const onResize = () => { chkOri(); if (Date.now() - t0 > 900 && root.classList.contains('portrait')) close(); }; addEventListener('resize', onResize); chkOri();
-    root.append(cv, hint, pal, topr, rr, dbg, simB, zm, bin, xb, rotMsg);
+    root.append(cv, hint, pal, topr, rr, dbg, zm, bin, xb, rotMsg);
     root.addEventListener('touchmove', e => { if (drag) e.preventDefault(); }, { passive: false });
     const bodyOv = document.body.style.overflow; document.body.style.overflow = 'hidden';
     document.body.append(root); try { root.requestFullscreen && root.requestFullscreen().catch(() => { }); } catch (e) { }

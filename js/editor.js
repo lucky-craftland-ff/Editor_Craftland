@@ -1,7 +1,3 @@
-/* Editor visual de HUD a pantalla completa (horizontal en móvil).
- * Arrastra, escala y rota widgets directamente; jerarquía con capas; panel de propiedades;
- * deshacer/rehacer. Trabaja sobre el texto de widgets del Taller (CTS.parseWidgets / widgetsToText).
- * Uso: CTSEditor.open({text, onChange(text), onClose(text), title}) */
 (function (G) {
   'use strict';
   const CTS = G.CTS;
@@ -56,7 +52,7 @@
 .cte .bgbtn{position:absolute;right:2%;bottom:1.5%;display:flex;align-items:center;gap:.5em;background:rgba(20,20,30,.85);padding:.3em .7em;border:0;font-size:1.2em;text-transform:uppercase}
 .cte .zoom{position:absolute;right:2%;bottom:9%;display:flex;gap:.3em}
 .cte .zoom button{width:2.4em;height:2.4em;background:rgba(20,20,30,.85);border:0;font-size:1.1em}
-.cte .swb{position:absolute;right:7.6em;top:.5em;background:#f5b400;color:#111;border:0;border-radius:.3em;padding:.5em 1em;font-weight:700;font-size:1.1em;z-index:9}
+.cte .swbx{position:absolute;right:7.6em;top:.5em;display:flex;gap:.4em;z-index:9}.cte .swbx .swb{position:static}.cte .swb{background:#f5b400;color:#111;border:0;border-radius:.3em;padding:.5em 1em;font-weight:700;font-size:1.1em;z-index:9}
 .cte .close{position:absolute;right:0;top:0;width:7em;height:2.6em;padding-left:2.4em;background:rgba(15,15,25,.92);border:0;font-size:1.3em;clip-path:polygon(18% 0,100% 0,100% 100%,0 100%)}
 .cte .coords{position:absolute;left:50%;top:1.2%;transform:translateX(-50%);display:flex;gap:1.6em;background:rgba(15,15,25,.92);padding:.4em 1.2em;font-size:1.5em}
 .cte .coords span.on{color:#f5b21e}
@@ -139,14 +135,12 @@
   const alphaOf = c => { c = String(c || 'FFFFFF').replace('#', ''); return c.length >= 8 ? parseInt(c.slice(6, 8), 16) : 255; };
 
 
-  /* ---------- sprites desde el CDN ---------- */
-  // Plantillas de URL (una por línea). Marcadores: {id} = itemID, {icon} = nombre de icono, {name}. Se guardan en este navegador.
   const CDN_PRED = 'https://raw.githubusercontent.com/0xMe/ff-obb-pngs/refs/heads/main/SPRITES/{icon}.png';
   const CDN_DEF = [CDN_PRED, 'https://cdn.garenanow.com/gstaticff/icon/{id}.png', 'https://cdn.garenanow.com/gstaticff/icon/{icon}.png', 'https://cdn.jsdelivr.net/gh/ShahGCreator/icon@main/PNG/{id}.png'];
   const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
   let CDN = (lsGet('cte_cdn', '') || '').split('\n').map(x => x.trim()).filter(Boolean); if (!CDN.length) CDN = CDN_DEF.slice(); else if (!CDN.includes(CDN_PRED) && lsGet('cte_cdn_pred', '') !== '1') { CDN.unshift(CDN_PRED); lsSet('cte_cdn', CDN.join('\n')); lsSet('cte_cdn_pred', '1'); }
-  let DB = null, DBP = null; const BYID = new Map(); const okTpl = {}; // plantilla que funcionó
+  let DB = null, DBP = null; const BYID = new Map(); const okTpl = {};
   function loadDB() {
     if (DBP) return DBP;
     DBP = fetch('data/AllItemID.json').then(r => r.json()).then(a => { DB = a; a.forEach(x => BYID.set(String(x.itemID), x)); return a; }).catch(() => { DB = []; return DB; });
@@ -165,7 +159,6 @@
     }
     return out;
   }
-  // Crea <img> que prueba cada URL hasta que una carga; si ninguna, llama onFail.
   function loadInto(img, sp, onFail) {
     const run = () => {
       const l = urlsFor(sp); let i = 0;
@@ -286,7 +279,6 @@
     const cssAngle = n => -chain(n).reduce((s, x) => s + (x.rot || 0), 0);
     const parentAngle = n => { const p = parent(n); return p ? cssAngle(p) : 0; };
 
-    /* ---------- DOM ---------- */
     const root = mk('div', { class: 'cte' });
     const viewEl = mk('div', { class: 'view' });
     const stage = mk('div', { class: 'stage' });
@@ -306,22 +298,22 @@
     const zoom = mk('div', { class: 'zoom' }, mk('button', { onclick: () => zoomBy(1.2) }, '+'), mk('button', { onclick: () => zoomBy(1 / 1.2) }, '−'), mk('button', { onclick: fit }, '⤢'));
     const closeB = mk('button', { class: 'close', onclick: () => close() }, '✕');
     const swB = opts.switchTo ? mk('button', { class: 'swb', onclick: () => { const f = opts.switchTo.fn; const rm = close(true, true); f(); rm(); } }, opts.switchTo.label) : null;
+    const simB = opts.sim ? mk('button', { class: 'swb', style: 'background:#2f7d5b;color:#fff', onclick: () => { if (!G.CTSSim) { toast2('El simulador no cargó'); return; } const c = opts.sim(); G.CTSSim.open({ host: root, code: c.code || '', hudText: serialize(), title: c.title || '' }); } }, '▶ Simular') : null;
+    const swX = mk('div', { class: 'swbx' }, simB, swB);
     const rotMsg = mk('div', { class: 'rot' }, 'Gira el teléfono a horizontal para usar el editor.');
-    root.append(viewEl, coords, hier, prop, tools, mk('div', { class: 'undo' }, undoB, mk('i'), redoB), bgb, zoom, closeB, swB, rotMsg);
+    root.append(viewEl, coords, hier, prop, tools, mk('div', { class: 'undo' }, undoB, mk('i'), redoB), bgb, zoom, closeB, swX, rotMsg);
     document.body.append(root);
     try { (root.requestFullscreen || root.webkitRequestFullscreen || (() => { })).call(root); } catch (e) { }
     try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => { }); } catch (e) { }
     const chkOri = () => root.classList.toggle('portrait', innerHeight > innerWidth * 1.1 && innerWidth < 700);
     chkOri();
 
-    /* ---------- vista (zoom/pan) ---------- */
     function applyView() { stage.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.k})`; refreshHandles(); }
     function fit() { const r = viewEl.getBoundingClientRect(); const k = Math.min(r.width * .6 / W, r.height * .78 / H); view.k = k; view.x = (r.width - W * k) / 2; view.y = (r.height - H * k) / 2 + r.height * .01; applyView(); }
     function zoomBy(f, cx, cy) { const r = viewEl.getBoundingClientRect(); cx = cx == null ? r.width / 2 : cx - r.left; cy = cy == null ? r.height / 2 : cy - r.top; const nk = clamp(view.k * f, .05, 8); view.x = cx - (cx - view.x) * (nk / view.k); view.y = cy - (cy - view.y) * (nk / view.k); view.k = nk; applyView(); }
     const t0 = Date.now(); const onResize = () => { chkOri(); fit(); if (Date.now() - t0 > 900 && root.classList.contains('portrait')) close(); };
     addEventListener('resize', onResize);
 
-    /* ---------- render del escenario ---------- */
     function styleNode(n, d) {
       d.style.left = `calc(50% + ${n.x}px)`; d.style.top = `calc(50% - ${n.y}px)`;
       d.style.width = n.w + 'px'; d.style.height = n.h + 'px'; d.style.marginLeft = (-n.w / 2) + 'px'; d.style.marginTop = (-n.h / 2) + 'px';
@@ -366,7 +358,6 @@
     }
     let actF = -1;
 
-    /* ---------- historial ---------- */
     function commit(structural) {
       const t = serialize(); if (t === curText) return;
       undo.push(curText); if (undo.length > 100) undo.shift(); redo = []; curText = t; updUndo();
@@ -383,7 +374,6 @@
     function full() { renderStage(); drawHier(); drawProp(); updUndo(); }
     function touched(n) { if (n && n.rawhdr) n.rawhdr = null; }
 
-    /* ---------- selección y arrastre en escenario ---------- */
     function select(n) { sel = n; ms = new Set(n ? [n] : []); attachSel(); drawHier(); drawProp(); }
     function toggleSel(n) { if (ms.has(n)) { ms.delete(n); if (sel === n) sel = [...ms].pop() || null; } else { ms.add(n); sel = n; } attachSel(); drawHier(); drawProp(); }
     function markMs() { divOf.forEach((d, n) => d.classList.toggle('ms', ms.size > 1 && ms.has(n))); }
@@ -461,7 +451,6 @@
       } };
     }
 
-    /* ---------- operaciones de modelo ---------- */
     const uniq = (list, base) => { const names = new Set(list.map(x => x.name)); let i = 1; while (names.has(base + ' ' + i) && i < 999) i++; return base + ' ' + i; };
     function resetOrder() { // recalcula la profundidad según el orden del árbol (preorden)
       let i = 3; (function f(list) { for (const x of list) { const nd = i++; if (x.depth !== nd) { x.depth = nd; if (x.rawhdr) x.rawhdr = null; } x.keepDepth = true; f(x.kids); } })(roots);
@@ -535,11 +524,27 @@
       collapsed.delete(host); resetOrder(); sel = made[made.length - 1]; ms = new Set(made); commit(true); full(); markMs(); toast2(made.length + ' ' + (kind === 'button' ? 'botones' : 'imágenes') + ' agregados');
     }
     const toast2 = t => { const b = mk('div', { class: 'toast2', style: 'position:absolute;left:50%;top:10%;transform:translateX(-50%);background:#2d3340;padding:.5em 1em;z-index:60;border-radius:.3em' }, t); root.append(b); setTimeout(() => b.remove(), 2200); };
+    function cenDlg(title, body, btns) {
+      const ov = mk('div', { style: 'position:absolute;inset:0;z-index:80;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center', onclick: ev => { if (ev.target === ov) ov.remove(); } });
+      const bx = mk('div', { style: 'background:#1c1f2a;color:#e8ecf4;border:1px solid #3a4054;border-radius:.6em;padding:1em;width:min(92%,26em);max-height:86%;overflow:auto;display:flex;flex-direction:column;gap:.7em' }, mk('b', { style: 'font-size:1.1em' }, title), body, mk('div', { style: 'display:flex;gap:.5em;flex-wrap:wrap;justify-content:flex-end' }, btns));
+      ov.append(bx); root.append(ov); return ov;
+    }
     function insertTpl(part) {
       if (!part.widgets) { toast2('Esa plantilla no tiene interfaz'); return; }
       const pw = CTS.parseWidgets(part.widgets); if (!pw.roots.length) { toast2('Plantilla vacía'); return; }
-      const host = sel && !(sel.kind === 'label') ? sel : roots[0]; const base = host ? depthOf(host) + 1 : 0; const rt = pw.roots;
-      if (host && rt.some(n => base + heightOf(n) > MAX_NIVELES)) { alert('La plantilla excede los ' + MAX_NIVELES + ' niveles de hijos.'); return; }
+      const rt = pw.roots, hmax = Math.max(...rt.map(heightOf));
+      const hosts = allNodes().filter(n => n.kind !== 'label' && depthOf(n) + 1 + hmax <= MAX_NIVELES);
+      const sl = mk('select', { style: 'width:100%;padding:.4em' }, mk('option', { value: '-1' }, 'Raíz del HUD'), hosts.map(h => mk('option', { value: String(allNodes().indexOf(h)) }, '\u00a0'.repeat(depthOf(h) * 2) + h.name)));
+      const sv = sel && hosts.includes(sel) ? allNodes().indexOf(sel) : -1; sl.value = String(sv);
+      const dd = mk('div', { style: 'display:none;flex-direction:column;gap:.4em' }, mk('span', { style: 'font-size:.9em;opacity:.8' }, 'Dónde colocarlo (solo aparecen las entidades que no superan ' + MAX_NIVELES + ' niveles):'), sl);
+      const ov = cenDlg('«' + (part.name || 'Plantilla') + '»', mk('div', {}, '¿Quieres agregarla al HUD actual o cargarla como un HUD nuevo?', dd), [
+        mk('button', { onclick: () => ov.remove() }, 'Cancelar'),
+        mk('button', { onclick: () => { if (!confirm('Esto reemplaza todo el HUD que estás editando. ¿Continuar?')) return; ov.remove(); roots.splice(0, roots.length, ...rt); roots.forEach(norm); collapsed.clear(); resetOrder(); sel = roots[0]; ms = new Set([sel]); commit(true); full(); markMs(); toast2('HUD «' + (part.name || '') + '» cargado como nuevo'); } }, 'Cargar como nuevo'),
+        mk('button', { class: 'pri', style: 'background:#2f7d5b;color:#fff', onclick: () => { if (dd.style.display === 'none') { dd.style.display = 'flex'; ad.textContent = 'Agregar aquí'; return; } ov.remove(); const all = allNodes(), v = +sl.value; put(v >= 0 ? all[v] : roots[0], rt, part); } }, 'Agregar al HUD actual')]);
+      const ad = ov.querySelector('button.pri');
+    }
+    function put(host, rt, part) {
+      if (!host) { toast2('No hay dónde colocarlo'); return; }
       const made = [];
       rt.forEach(n => { norm(n); n.x = n.x || 0; n.name = uniq(host.kids, (n.name || 'Plantilla').replace(/\s+\d+$/, '')); host.kids.push(n); made.push(n); });
       collapsed.delete(host); resetOrder(); sel = made[0]; ms = new Set(made); commit(true); full(); markMs(); toast2('Plantilla «' + (part.name || '') + '» agregada');
@@ -574,7 +579,6 @@
       resetOrder(); syncHide(); commit(true); full();
     }
 
-    /* ---------- jerarquía ---------- */
     function panelHead(title, p, getCol, setCol) {
       const h = mk('div', { class: 'ph', onclick: () => { setCol(!getCol()); p.classList.toggle('col', getCol()); h.lastChild.textContent = getCol() ? '▼' : '▲'; } }, mk('b', {}, title), mk('span', {}, getCol() ? '▼' : '▲'));
       if (title === 'Hierarchy') h.insertBefore(mk('span', {}, '☰'), h.firstChild); else h.insertBefore(mk('span', {}, '⚙'), h.firstChild);
@@ -618,7 +622,6 @@
       addEventListener('pointermove', mv, { passive: false }); addEventListener('pointerup', end); addEventListener('pointercancel', end);
     }
 
-    /* ---------- propiedades ---------- */
     function stepper(label, get, set, min) {
       const inp = mk('input', { type: 'number', value: rnd(get()), onchange: () => { set(parseFloat(inp.value) || 0); } });
       const bump = d => { set(get() + d); inp.value = rnd(get()); };
@@ -693,7 +696,6 @@
         sl.addEventListener('input', () => { const a = Math.round(sl.value * 2.55); pc.textContent = sl.value + '%'; apply(n, () => n.color = rgbOf(n.color).slice(1).toUpperCase() + a.toString(16).toUpperCase().padStart(2, '0')); });
         pb.append(mk('div', { class: 'blk' }, mk('div', { class: 'lbl' }, mk('span', {}, 'Color'), mk('span', { class: 'stp' }, hx, col)), mk('div', { class: 'lbl' }, mk('span', {}, 'Transparencia'), pc), mk('div', { class: 'lbl' }, sl)));
       }
-      // parámetro
       const par = mk('div', { class: 'blk' });
       const F = [['X', () => n.x, v => { n.x = Math.round(v); }], ['Y', () => n.y, v => { n.y = Math.round(v); }], ['W', () => n.w, v => { n.w = Math.max(1, Math.round(v)); }], ['H', () => n.h, v => { n.h = Math.max(1, Math.round(v)); }], ['∠', () => n.rot || 0, v => { n.rot = ((Math.round(v) % 360) + 360) % 360; }]];
       par.append(mk('div', { class: 'sec' }, 'Parámetro'), mk('div', { class: 'par', onclick: () => { paramOpen = !paramOpen; drawProp(); } }, F.map(([k, g]) => mk('b', {}, k + rnd(g()))), mk('b', {}, paramOpen ? '▼' : '▲')));
@@ -705,7 +707,6 @@
       if (n.rawhdr) pb.append(mk('div', { class: 'blk path' }, 'Este widget conserva datos originales del juego. Si lo mueves o cambias, se reconstruye con valores estándar.'));
     }
 
-    /* ---------- cierre ---------- */
     function close(skip, keep) {
       clearTimeout(saveT); removeEventListener('resize', onResize); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
       const t = serialize(); try { if (opts.onChange && t !== opts.text) opts.onChange(t); } catch (e) { }
@@ -730,7 +731,6 @@
     full(); fit();
     return { close };
   }
-  // Imágenes de sprites para la vista previa (canvas): devuelve la imagen si ya cargó; si no, la pide y llama cb al terminar.
   const IMGC = new Map();
   G.CTSSprites = {
     get(sp, cb) {

@@ -1,18 +1,15 @@
-/* Editor de bloques — parte 1: texto <-> AST (conserva comentarios) */
 (function (G) {
   'use strict';
   const CTS = G.CTS;
   const KWS = CTS.KW;
 
-  /* ---------- comentarios: se separan del código y se pegan a la instrucción que los sigue ---------- */
   function scanComments(src) {
     const raw = src.replace(/\r\n?/g, '\n').split('\n'), pre = {}, tail = {}, order = []; let buf = [];
     raw.forEach((line, i) => {
       const ln = i + 1, t = line.trim();
       if (!t) return;
-      if (t.startsWith('#~')) return; // bloques sueltos: se leen aparte
+      if (t.startsWith('#~')) return;
       if (t[0] === '#') { buf.push(t.replace(/^#\s?/, '')); return; }
-      // comentario al final de línea (fuera de textos y de `nombres`)
       let q = null, cut = -1;
       for (let j = 0; j < line.length; j++) {
         const c = line[j];
@@ -26,7 +23,6 @@
     return { pre, tail, rest: buf, order };
   }
 
-  /* ---------- análisis: devuelve { items, errors } con comentarios enlazados ---------- */
   function parse(src) {
     const r = CTS.parseProgram(src);
     if (r.errors.length) return { items: [], errors: r.errors };
@@ -42,7 +38,6 @@
     })(r.items);
     nodes.sort((a, b) => a.ln - b.ln);
     nodes.forEach(n => { if (n.ln && !seen.has(n.ln)) { seen.add(n.ln); if (cm.pre[n.ln]) n.pre = cm.pre[n.ln]; if (cm.tail[n.ln]) n.tail = cm.tail[n.ln]; } });
-    // comentarios cuyo destino no es una instrucción propia (p. ej. antes de «else:»): se anclan al anterior
     Object.keys(cm.pre).map(Number).forEach(ln => {
       if (seen.has(ln)) return;
       let prev = null; nodes.forEach(n => { if (n.ln < ln) prev = n; });
@@ -52,9 +47,6 @@
     return { items: r.items, errors: [], loose: parseLoose(src) };
   }
 
-  /* ---------- bloques sueltos: se guardan como comentarios «#~» al final del script (el juego los ignora) ----------
-   *   #~ @120,80 s        (pila de instrucciones)       #~ @300,40 e        (valor suelto)
-   *   #~ var x: Int = 0                                  #~ x + 1                           */
   function parseLoose(src) {
     const out = []; let cur = null;
     const fin = () => {
@@ -81,7 +73,6 @@
     return out;
   }
 
-  /* ---------- impresión ---------- */
   const idn = n => (/^[\p{L}_][\p{L}\p{N}_]*$/u.test(n) && !KWS.has(n)) ? n : '`' + String(n).replace(/`/g, "'") + '`';
   const qs = s => '"' + String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n').replace(/\t/g, '\\t') + '"';
   const PREC = { or: 1, and: 2, not: 3, cmp: 4, add: 5, mul: 6, un: 7, post: 8, atom: 9, as: 0 };
@@ -119,7 +110,7 @@
   }
   const prm = ps => ps.map(p => idn(p.n) + (p.t && p.t !== 'any' ? ': ' + p.t : '')).join(', ');
   function print(items, loose, noLoose) {
-    const out = []; let ln = 1; // ln: número de línea (1-based) de la siguiente salida
+    const out = []; let ln = 1;
     const emit = (ind, text, node) => { if (node && !node._pl) node._pl = ln; out.push('    '.repeat(ind) + text); ln++; };
     const cmts = (ind, arr) => (arr || []).forEach(t => emit(ind, '# ' + t));
     function list(body, ind) { if (!body || !body.length) { emit(ind, 'pass'); return; } body.forEach(s => stmt(s, ind)); }
@@ -157,7 +148,6 @@
     return out.join('\n') + '\n';
   }
 
-  /* ---------- utilidades ---------- */
   const strip = n => JSON.parse(JSON.stringify(n, (k, v) => (k === 'ln' || k === 'col' || k === '_pl' || k === '_id') ? undefined : v));
   const NEXT = { id: 1 };
   function tag(n) { // _id único para cada nodo (ayuda al arrastrar)

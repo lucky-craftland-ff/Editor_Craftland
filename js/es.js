@@ -1,6 +1,3 @@
-/* Traducción automática al español de nombres de bloques, clases y propiedades.
- * Los scripts se siguen escribiendo en inglés (lo que exige el juego); aquí solo se traduce lo que se VE.
- * Mejora los nombres que no te gusten en data/nombres-es.json: {"exact":{"SetEntityProperty":"Establecer propiedad"},"words":{"Hud":"HUD"}} */
 (function (G) {
   'use strict';
   const W = {
@@ -57,7 +54,6 @@
   }
   const cache = new Map();
   function es(name) { if (name == null || name === '') return name; const k = String(name); if (state.exact[k]) return state.exact[k]; if (cache.has(k)) return cache.get(k); const v = auto(k); cache.set(k, v); return v; }
-  /* texto español -> nombre inglés (solo si lo conocemos; si no, se deja igual) */
   function buildRev() {
     const rev = new Map(); const add = n => { if (!n) return; const e = es(n).toLowerCase(); if (!rev.has(e)) rev.set(e, n); };
     const C = G.CTS || {}; Object.keys(C.BLOCKS || {}).forEach(add); (C.PROPS || []).forEach(p => { add(p.c); add(p.p); add(String(p.p).split('.').pop()); });

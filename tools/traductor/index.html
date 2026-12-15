@@ -71,7 +71,7 @@ function init(d){
   $('#app').style.display='';
   const o=$('#orig');LANGS.forEach(([c,n])=>o.append(new Option(n,c)));o.value='es';o.onchange=()=>{ST.orig=o.value;ST.targets=ST.targets.filter(x=>x!==ST.orig);drawLangs();drawTable()};
   drawLangs();drawTable();drawOut();
-  if(/fn\s+PonerIdioma\b/.test(ST.code)){$('#gerr').textContent='Este script ya tiene un traductor generado. Quita la función «PonerIdioma» y los @Textos[…] antes de generar de nuevo.';$('#gen').disabled=true}
+  if(/fn\s+`Establecer Idioma`/.test(ST.code)){$('#gerr').textContent='Este script ya tiene un traductor generado. Quita la función «Establecer Idioma» y los @Textos[…] antes de generar de nuevo.';$('#gen').disabled=true}
 }
 function drawLangs(){
   const h=$('#langs');h.textContent='';const full=ST.targets.length>=4;
@@ -152,13 +152,12 @@ function build(){
   const reps=[];sel.forEach(e=>e.uses.forEach(u=>reps.push({ln:u.ln,s:u.s,e:u.e,k:idx.get(e)})));
   reps.sort((a,b)=>a.ln-b.ln||b.s-a.s).forEach(r=>{const L=lines[r.ln-1];lines[r.ln-1]=L.slice(0,r.s)+'@Textos['+r.k+']'+L.slice(r.e)});
   let body=lines.join('\n').replace(/\n*$/,'\n');
-  const fn=['fn PonerIdioma(Yo: Any, Hud: Any, Idioma: Int) -> List:','    var R: List = []'];
+  const fn=['fn `Establecer Idioma`(Yo: Any, Hud: Any, Idioma: Int):','    var R: List = []'];
   langs.forEach((l,j)=>{const parts=chunks(tx[j].join(sep),LIM.script).map(q).join(' + ');fn.push('    '+(j?'elif':'if')+' Idioma == '+j+':','        R = SplitString('+parts+', '+q(sep)+')')});
   fn.push('    @Textos = R');
   sel.forEach((e,i)=>{if(e.kind==='hud')fn.push('    set(GetWidgetFromCustomHudByString(Yo, Hud, '+q(e.path)+'), "HudLabelWidget", "HudLabelWidget.Text", @Textos['+i+'])')});
-  fn.push('    return R');
   let auto=false;const ck=$('#auto');
-  if(ST.mode==='server'&&ck&&ck.checked){auto=true;const call='    PonerIdioma(GetEntityOwner(ThisEntity()), ThisEntity(), 0)';if(/^on awake:\s*$/m.test(body))body=body.replace(/^(on awake:\s*)$/m,'$1\n'+call);else body+='\non awake:\n'+call+'\n'}
+  if(ST.mode==='server'&&ck&&ck.checked){auto=true;const call='    `Establecer Idioma`(GetEntityOwner(ThisEntity()), ThisEntity(), 0)';if(/^on awake:\s*$/m.test(body))body=body.replace(/^(on awake:\s*)$/m,'$1\n'+call);else body+='\non awake:\n'+call+'\n'}
   const out='graphvar Textos: List = []\n'+body+'\n'+fn.join('\n')+'\n';
   const pr=CTS.parseProgram(out);const er=(pr.errors||[]).filter(x=>x.level==='error');
   if(er.length)throw new Error('El resultado tiene un error en la línea '+er[0].line+': '+er[0].msg);
@@ -169,7 +168,7 @@ $('#gen').onclick=()=>{
   try{
     const r=build();
     $('#pre').textContent=r.langs.map((l,i)=>i+' = '+lname(l)).join('   ');
-    $('#usage').textContent='Llama a «PonerIdioma»(Dueño, Hud, número de idioma) para cambiar de idioma. Números: '+r.langs.map((l,i)=>i+' = '+lname(l)).join(', ')+'.';
+    $('#usage').textContent='Llama a «Establecer Idioma»(Dueño, Hud, número de idioma) para cambiar de idioma. Números: '+r.langs.map((l,i)=>i+' = '+lname(l)).join(', ')+'.';
     parent.postMessage({cte:'trad',type:'apply',code:r.code},location.origin);
   }catch(e){$('#gerr').textContent=e.message}
 };

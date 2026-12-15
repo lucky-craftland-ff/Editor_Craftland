@@ -1,8 +1,3 @@
-/**
- * Taller de Plantillas Craftland - Mejoras y nuevas funciones
- * Se carga después de app.js e i18n.js
- * No modifica el núcleo original, solo lo extiende.
- */
 (function (G) {
   'use strict';
 
@@ -11,7 +6,6 @@
   const LS_KEY_SNIPPETS = 'cts_custom_snippets_v1';
   const LS_KEY_SETTINGS = 'cts_settings_v1';
 
-  // ---------- Utilidades ----------
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $$(sel, root) { return Array.from((root || document).querySelectorAll(sel)); }
   function el(tag, attrs, ...children) {
@@ -43,7 +37,6 @@
 
   function toast(msg, type = 'ok') {
     if (typeof G.toast === 'function') return G.toast(msg, type);
-    // fallback simple
     const t = el('div', { class: 'toast ' + type }, msg);
     const box = $('#toasts') || document.body;
     box.append(t);
@@ -51,7 +44,6 @@
     setTimeout(() => t.remove(), 3400);
   }
 
-  // ---------- Ajustes ----------
   const settings = loadJSON(LS_KEY_SETTINGS, {
     autoSave: true,
     confirmLeave: true,
@@ -59,7 +51,6 @@
     compactMenu: false
   });
 
-  // ---------- Biblioteca personal de plantillas ----------
   function getLibrary() {
     return loadJSON(LS_KEY_LIB, { scripts: [], huds: [] });
   }
@@ -70,11 +61,9 @@
   function addToLibrary(type, item) {
     const lib = getLibrary();
     const list = type === 'hud' ? lib.huds : lib.scripts;
-    // evitar duplicados por nombre
     const idx = list.findIndex(x => x.name === item.name);
     if (idx >= 0) list[idx] = item;
     else list.unshift(item);
-    // límite razonable
     if (list.length > 40) list.length = 40;
     saveLibrary(lib);
     toast('Guardado en tu biblioteca personal', 'ok');
@@ -93,7 +82,6 @@
     }
   }
 
-  // ---------- Recientes ----------
   function pushRecent(entry) {
     const list = loadJSON(LS_KEY_RECENT, []);
     const filtered = list.filter(x => !(x.type === entry.type && x.name === entry.name));
@@ -102,7 +90,6 @@
     saveJSON(LS_KEY_RECENT, filtered);
   }
 
-  // ---------- Snippets predefinidos ----------
   const BUILTIN_SNIPPETS = [
     {
       id: 'fn-return',
@@ -159,7 +146,6 @@
     return [...BUILTIN_SNIPPETS, ...custom];
   }
 
-  // ---------- Panel de biblioteca + snippets ----------
   let libraryOpen = false;
 
   function renderLibraryPanel() {
@@ -172,7 +158,6 @@
 
     panel.innerHTML = '';
 
-    // Header
     panel.append(
       el('div', { class: 'bar', style: { marginBottom: '10px' } },
         el('b', {}, 'Biblioteca y herramientas'),
@@ -180,7 +165,6 @@
       )
     );
 
-    // Recientes
     if (recent.length) {
       panel.append(el('h4', { class: 'cathead' }, 'Recientes'));
       const list = el('div', { class: 'flist' });
@@ -193,7 +177,6 @@
       panel.append(list);
     }
 
-    // Snippets
     panel.append(el('h4', { class: 'cathead' }, 'Snippets rápidos'));
     const snBox = el('div', { class: 'bp', style: { marginBottom: '12px' } });
     snippets.forEach(s => {
@@ -205,7 +188,6 @@
     });
     panel.append(snBox);
 
-    // Biblioteca personal
     panel.append(el('h4', { class: 'cathead' }, 'Mi biblioteca'));
     if (!lib.scripts.length && !lib.huds.length) {
       panel.append(el('p', { class: 'muted' }, 'Aún no tienes plantillas guardadas. Usa el botón “Guardar en biblioteca” desde las pestañas de Script o HUD.'));
@@ -237,7 +219,6 @@
       }
     }
 
-    // Export / Import biblioteca
     panel.append(el('div', { class: 'bar', style: { marginTop: '14px' } },
       el('button', { class: 'ghost small', onclick: exportLibrary }, 'Exportar biblioteca .json'),
       el('label', { class: 'btn ghost small', style: { margin: 0 } }, 'Importar biblioteca…',
@@ -253,7 +234,6 @@
   }
 
   function insertSnippet(s) {
-    // Intentar insertar en el textarea activo o en el editor principal de la pestaña actual
     const active = document.activeElement;
     if (active && active.tagName === 'TEXTAREA' && active.classList.contains('code')) {
       const start = active.selectionStart;
@@ -265,7 +245,6 @@
       toast('Snippet insertado', 'ok');
       return;
     }
-    // Fallback: copiar al portapapeles
     navigator.clipboard.writeText(s.code).then(() => {
       toast('Snippet copiado al portapapeles. Pégalo en el editor (Ctrl+V)', 'ok');
     }).catch(() => {
@@ -274,12 +253,9 @@
   }
 
   function loadFromLibrary(type, item) {
-    // Avisar y dejar que el usuario lo pegue / use
-    // Como no tenemos API pública estable del núcleo, usamos el portapapeles + mensaje
     const text = type === 'hud' ? (item.interface || '') + '\n\n' + (item.script || '') : (item.code || '');
     navigator.clipboard.writeText(text).then(() => {
       toast('Contenido copiado. Ve a la pestaña correspondiente y pégalo (Ctrl+V).', 'ok');
-      // Cambiar a la pestaña adecuada si es posible
       try {
         const St = G.CTSApp && G.CTSApp.S && G.CTSApp.S();
         if (St) {
@@ -320,7 +296,6 @@
     reader.readAsText(file);
   }
 
-  // ---------- Atajos de teclado ----------
   const SHORTCUTS = [
     { keys: 'Ctrl + S', desc: 'Aplicar cambios al mapa (si hay mapa abierto)' },
     { keys: 'Ctrl + Shift + H', desc: 'Buscar y reemplazar en todo el mapa' },
@@ -355,12 +330,10 @@
     document.body.append(modal);
   }
 
-  // ---------- Barra de estado y botones extra ----------
   function injectUI() {
     const header = $('header');
     if (!header) return;
 
-    // Botón de biblioteca
     const hr = header.querySelector('.hr');
     if (hr && !$('#cts-lib-btn')) {
       const libBtn = el('button', {
@@ -379,7 +352,6 @@
       hr.insertBefore(helpBtn, libBtn.nextSibling);
     }
 
-    // Panel lateral de biblioteca (oculto por defecto)
     if (!$('#cts-lib-panel')) {
       const panel = el('div', {
         id: 'cts-lib-panel',
@@ -399,7 +371,6 @@
       document.body.append(panel);
     }
 
-    // Indicador de auto-guardado / estado
     if (!$('#cts-status')) {
       const status = el('div', {
         id: 'cts-status',
@@ -437,26 +408,20 @@
     s.style.color = isWarn ? 'var(--warn)' : 'var(--mut)';
   }
 
-  // ---------- Guardar en biblioteca desde las pestañas actuales ----------
   function tryAddSaveButtons() {
-    // Observamos cambios en #main para inyectar botones cuando se renderiza Script o HUD
     const main = $('#main');
     if (!main) return;
 
     const observer = new MutationObserver(() => {
-      // Botón en plantillas de Script
       const scriptCard = main.querySelector('[data-tab-content="script"], .view');
-      // Como no hay data-tab-content, buscamos botones existentes de "Generar plantilla"
       $$('button').forEach(btn => {
         const t = btn.textContent || '';
         if ((t.includes('Generar plantilla') || t.includes('Generate template')) && !btn.dataset.ctsLib) {
           btn.dataset.ctsLib = '1';
-          // Añadir botón hermano
           const saveBtn = el('button', {
             class: 'ghost',
             style: { marginLeft: '8px' },
             onclick: () => {
-              // Intentar obtener el nombre y el código del editor visible
               const nameInput = main.querySelector('input[type="text"]');
               const name = (nameInput && nameInput.value) || 'Plantilla sin nombre';
               const ta = main.querySelector('textarea.code');
@@ -476,7 +441,6 @@
     observer.observe(main, { childList: true, subtree: true });
   }
 
-  // ---------- Atajos globales ----------
   document.addEventListener('keydown', e => {
     const ctrl = e.ctrlKey || e.metaKey;
     if (ctrl && e.shiftKey && e.key.toLowerCase() === 'b') {
@@ -487,7 +451,6 @@
       e.preventDefault();
       showShortcutsHelp();
     }
-    // Ctrl+S → intentar aplicar (si existe el botón)
     if (ctrl && !e.shiftKey && e.key.toLowerCase() === 's') {
       const applyBtn = $$('button').find(b => /Aplicar al mapa|Apply to map/i.test(b.textContent || ''));
       if (applyBtn) {
@@ -498,10 +461,8 @@
     }
   });
 
-  // ---------- Confirmación al salir ----------
   window.addEventListener('beforeunload', e => {
     if (!settings.confirmLeave) return;
-    // Heurística simple: si hay texto “con cambios” o “unsaved” visible
     const hasChanges = $$('.banner, .bar, button').some(el =>
       /cambios sin|unsaved|sin guardar|with unsaved/i.test(el.textContent || '')
     );
@@ -511,13 +472,11 @@
     }
   });
 
-  // ---------- Inicialización ----------
   function initEnhancements() {
     injectUI();
     tryAddSaveButtons();
     setStatus('Mejoras cargadas · Ctrl+Shift+B = Biblioteca', false);
 
-    // Registrar en el objeto global por si se necesita
     G.CTSEnhancements = {
       addToLibrary,
       getLibrary,

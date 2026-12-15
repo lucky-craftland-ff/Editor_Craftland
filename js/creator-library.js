@@ -67,8 +67,6 @@
     if(Array.isArray(item.files)) return item.files.map(f=>typeof f==='string'?{name:f.split('/').pop(),path:`${item.path}/${f}`}:{...f,path:f.path||`${item.path}/${f.name}`});
     const repo=githubRepo();
     if(repo) return walkDirectory(repo,item.path,item.path);
-    // En servidor local estático no existe una API estándar para enumerar carpetas.
-    // El manifiesto puede incluir "files" para declarar sus archivos.
     return [];
   }
   async function buildZip(folder,item,files){

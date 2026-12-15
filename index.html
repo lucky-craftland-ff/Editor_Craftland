@@ -85,10 +85,10 @@
     </select>
     <button id="reset" class="ghost" title="Reiniciar datos locales">↺</button>
   </div>
-  </div><!-- /mobile-drawer -->
+  </div>
 </header>
 
-<!-- Panel de apariencia -->
+
 <div id="appearance-panel" class="card">
   <h3 style="margin-top:0">Apariencia</h3>
   <p class="muted" style="margin:0 0 10px;font-size:13px">Elige un tema. Se guarda en este navegador.</p>
@@ -115,7 +115,6 @@
 <div id="toasts"></div>
 
 <script>
-// Theme bootstrap (before app loads)
 (function(){
   const t = localStorage.getItem('cts_theme') || 'vampire';
   document.documentElement.setAttribute('data-theme', t);
@@ -175,9 +174,7 @@
       event.stopPropagation();
       panel.classList.toggle('open');
     });
-    // Las mini-ventanas se cierran al pulsar fuera de ellas.
     document.addEventListener('pointerdown', event => {
-      // Solo cerrar cuando se utiliza un ratón.
       if (event.pointerType !== 'mouse') return;
     
       if (

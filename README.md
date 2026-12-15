@@ -214,7 +214,7 @@ Botón «🧩 Bloques (pantalla completa)» en las pestañas de Script (plantill
 
 - Pixel Art → Taller: corregido el error «importZip is not defined».
 - Plantillas guardadas: el nombre queda bajo la portada.
-- Diseños (compartidos entre el Taller y la página de ítems, `css/disenos.css` + `js/disenos.js`): Predeterminado, Papel (claro u oscuro a elección), Neón, Cyberpunk, Océano, Bosque y Atardecer.
+- Diseños (`css/disenos.css` + `js/disenos.js`): Predeterminado, Papel (claro u oscuro a elección), Neón, Cyberpunk, Océano, Bosque y Atardecer.
 - Bloques aprendidos: se publican en `data/bloques-aprendidos.json` (el Aprendiz tiene «Publicar para todos» con token de GitHub, o «Descargar JSON» para subirlo a mano). Se cargan para todos los usuarios. Los bloques agregados a mano siguen en el navegador.
 - Búsqueda del editor de bloques: incluye los bloques agregados y aprendidos (grupo «Aprendidos y agregados») y busca por nombre en inglés.
 - Selector de sprites: ordenar por rareza y por tipo de ítem son dos controles distintos y ordenan la lista de la categoría actual.
@@ -224,3 +224,15 @@ Botón «🧩 Bloques (pantalla completa)» en las pestañas de Script (plantill
 - Herramientas rápidas (iframe al 60 %): presupuesto del mapa, conversor de color, glosario de bloques, calculadora de vectores.
 - ▶ Simular (editor de bloques): simulador de HUD y script con aviso de que es solo una simulación.
 - 🌐 Traducir (pestañas Script y Script Cliente del HUD): reúne los textos del script y del HUD, permite desmarcar, elegir hasta 5 idiomas, traduce con un servicio en línea (registro de pendientes con traducción manual y «Agregar»; se guarda un diccionario local) y genera una sola función `PonerIdioma(Yo, Hud, Idioma)` que arma la lista con `SplitString` y reemplaza cada texto por `@Textos[n]`.
+
+## Ronda 8
+
+- Diseños independientes: el Taller y la página de ítems guardan su elección por separado. Papel claro pone letras blancas sobre fondos oscuros; Papel oscuro es negro total.
+- Editor de bloques (pantalla completa): botón «Herramientas» en el panel derecho con Simular, Traducir (solo en scripts de HUD), Conversor de color y Glosario de bloques.
+- Editor visual de HUD: botón «▶ Simular» junto a «Bloques» (HUD de plantilla o de mapa).
+- «Cargar» plantilla desde un editor en pantalla completa pregunta si se agrega al diseño actual (en el HUD: raíz o hijo de una entidad que no supere 5 niveles) o se carga como nuevo.
+- HUD de plantilla: las plantillas usadas se guardan en el navegador (hasta 10) y se puede cambiar entre ellas, borrar una o borrar todas.
+- Importar un HUD cuya reconstrucción no es idéntica activa el «Modo seguro» automáticamente (se desactiva al editar el script). Corrige el HUD de emotes, que perdía los conversiones de tipo al reexportar.
+- Traducir: la función generada se llama `Establecer Idioma(Yo, Hud, Idioma)` y no devuelve nada; los textos quedan en la variable `Textos`.
+- Simulador: soporta paréntesis y conversiones de tipo, `Vector2Add/Sub/Mul`, `GetParent`, `GetChildren`, `CreateCustomHudWidget`, `SetHudWidgetParent` y `wait_frame`.
+- Se quitó «Cargar ejemplo Panel Hacker» y los comentarios del código.

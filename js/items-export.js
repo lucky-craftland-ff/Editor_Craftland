@@ -1,27 +1,16 @@
-/**
- * Exportador de IDs del catálogo -> plantillas de Craftland (.zip)
- * Usa el núcleo del Taller (js/core.js): mismos compilador, codificador de HUD y zip.
- *
- * Modos:
- *   hud-inyectado : HUD con una imagen por ID, sprite = *<ID>   (ejemplo "HUD Imagenes.zip")
- *   hud-script    : HUD con imágenes + script (Fn IDs, Poner Sprite, al iniciar) (ejemplo "HUD Imagenes 2.zip")
- *   script        : solo plantillas de script con la Fn IDs, IDs2, IDs3...      (todas en un .zip)
- */
 (function (G) {
   'use strict';
   const CTS = G.CTS;
-  const MAX_IDS = 150;                 // IDs por plantilla / por HUD
+  const MAX_IDS = 150;
   const HUD_W = 1048, HUD_H = 590;
   const COVER_HUD = [172, 100], COVER_SCRIPT = [264, 172];
 
-  /* ---------- utilidades ---------- */
   const tick = () => new Promise(r => setTimeout(r, 0));
   function chunk(list, n) {
     const out = [];
     for (let i = 0; i < list.length; i += n) out.push(list.slice(i, i + n));
     return out;
   }
-  // nombres de archivo/plantilla: solo letras, números, espacios y . _ -
   function cleanName(s, fallback) {
     const t = String(s || '').replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/\s+/g, ' ').trim();
     return t || fallback || 'Items';
@@ -52,7 +41,6 @@
     return new Uint8Array(await blob.arrayBuffer());
   }
 
-  /* ---------- código del script ---------- */
   function idsFnCode(ids, fnName) {
     const L = ['fn ' + fnName + '() -> List:', '    var `Lista Temporal`: List = []'];
     for (const id of ids) L.push('    ListAppend(`Lista Temporal`, ' + q(id) + ')');
@@ -79,7 +67,6 @@
     return cp;
   }
 
-  /* ---------- plantillas ---------- */
   function widgetsText(name, hudId, ids, sprite) {
     const L = ['hud name="HUD" id=' + hudId + ' size=' + HUD_W + 'x' + HUD_H + ' treename=' + q(name),
       'container Box pos=0,0 size=100,100'];
@@ -124,11 +111,6 @@
     return { root: 'BlockTemplate/', guid, td, cover };
   }
 
-  /**
-   * ids: array de IDs (número/cadena). mode: 'hud-inyectado' | 'hud-script' | 'script'
-   * base: nombre base de la categoría. onProgress(done,total).
-   * Devuelve {bytes, fileName, templates, ids}
-   */
   async function build(ids, mode, base, onProgress) {
     ids = ids.map(String);
     if (!ids.length) throw new Error('No hay IDs para exportar.');
