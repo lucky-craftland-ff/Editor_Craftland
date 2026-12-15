@@ -851,7 +851,7 @@
       addEventListener('message', on);
     }
     const isHudScript = () => scripts[si].group === 'Script HUD';
-    const toolsB = mk('button', { onclick: ev => popMenu(ev.currentTarget, 'Herramientas', [['▶ Simular', openSim]].concat(isHudScript() ? [['🌐 Traducir', openTrad]] : [], [['Conversor de color', () => openTool('color', 'Conversor de color')], ['Glosario de bloques', () => openTool('glosario', 'Glosario de bloques')]])) }, mk('b', { style: 'font-size:1.6em' }, '🧰'), mk('span', {}, 'Herramientas'));
+    const toolsB = mk('button', { onclick: ev => popMenu(ev.currentTarget, 'Herramientas', [['▶ Simular', openSim]].concat(isHudScript() ? [['🌐 Traducir', openTrad]] : [], [['Conversor de color', () => openTool('color', 'Conversor de color')], ['Glosario de bloques', () => openTool('glosario', 'Glosario de bloques')]])) }, mk('b', { style: 'font-size:1.6em' }, '🧰'), mk('span', {}, 'Útiles'));
     const rr = mk('div', { class: 'rr' }, undoB, mk('hr'), redoB, mk('hr'),
       mk('button', { onclick: ev => popMenu(ev.currentTarget, 'Plantilla', [['📂 Plantillas guardadas…', () => savedTpl()], ['Al iniciar (awake)', () => addHat({ k: 'on', event: 'awake', args: [], body: [] })], ['Cada fotograma (update)', () => addHat({ k: 'on', event: 'update', args: [], body: [] })], ['Al pulsar botón', () => addHat({ k: 'on', event: 'press', args: [STR(''), { k: 'var', name: 'jugador' }], body: [] })], ['Función', () => addHat({ k: 'fn', name: 'mi_funcion', params: [], ret: null, body: [] })], ['Variable', () => varModal()]]) }, mk('b', { style: 'font-size:1.6em' }, '👤'), mk('span', {}, 'Plantilla')),
       toolsB, mk('button', { onclick: showHelp }, mk('b', { style: 'font-size:1.6em' }, '❓'), mk('span', {}, 'Tutorial')), logB, trashB,

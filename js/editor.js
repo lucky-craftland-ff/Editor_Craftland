@@ -734,7 +734,7 @@
   const IMGC = new Map();
   G.CTSSprites = {
     get(sp, cb) {
-      if (!isItem(sp)) return null; let e = IMGC.get(sp);
+      if (!isItem(sp) && !/^[\w.-]+$/.test(String(sp || ''))) return null; let e = IMGC.get(sp);
       if (!e) { e = { img: new Image(), ok: false, fail: false, cbs: [] }; IMGC.set(sp, e); const im = e.img; const done = () => { const c = e.cbs.splice(0); c.forEach(f => f()); };
         im.addEventListener('load', () => { e.ok = true; done(); }); loadInto(im, sp, () => { e.fail = true; });
       }
